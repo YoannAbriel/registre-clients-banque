@@ -28,11 +28,15 @@ check() {
   rm result
 }
 mkdir tests
-printf '#!/bin/sh\nexit 0\n' > tests/verify.sh
+printf '#!/bin/sh\ntest ! -f failure\n' > tests/verify.sh
 chmod +x tests/verify.sh
+mkdir -p .codex/agents
+echo "Protocole validé" > AGENTS.md
+echo "Profil validé" > .codex/agents/quality.toml
 echo journal > decision.md
 base=$(commit)
-git update-ref refs/remotes/origin/main "$base"
+reference=$base
+git update-ref refs/remotes/origin/main "$reference"
 echo note >> decision.md
 head=$(commit)
 check main ok
@@ -46,7 +50,7 @@ check feat refus
 reviews=".git/reviews/$head"
 mkdir -p "$reviews"
 approve() {
-  printf 'APPROVED %s %s\n' "$1" "$2" > "$reviews/$3"
+  printf 'APPROVED %s %s %s\n' "$1" "$reference" "$2" > "$reviews/$3"
 }
 approve_all() {
   reviews=".git/reviews/$head"
@@ -63,23 +67,54 @@ approve "$head" b security
 check feat refus
 approve "$head" c security
 check feat ok
-printf '#!/bin/sh\nexit 1\n' > tests/verify.sh
+for role in quality functional security; do
+  mv "$reviews/$role" "$reviews/hold"
+  check feat refus
+  mv "$reviews/hold" "$reviews/$role"
+done
+# La référence fait partie de chaque avis.
+git update-ref refs/remotes/origin/main "$journal"
+check feat refus
+git update-ref refs/remotes/origin/main "$reference"
+touch failure
 head=$(commit)
 check feat refus
 approve_all
 # La copie locale réussit, mais le commit envoyé doit toujours échouer.
-printf '#!/bin/sh\nexit 0\n' > tests/verify.sh
+rm failure
 check feat refus
 # Une donnée fictive ajoutée uniquement lors de la fusion doit être détectée.
-git show HEAD:tests/verify.sh > tests/verify.sh
+touch failure
 git switch -q -c side "$base"
 echo note > note
 commit > /dev/null
 git switch -q main
 git merge -q --no-commit side
 printf 'ghp_%s\n' "$(openssl rand -hex 18)" > token.txt
-printf '#!/bin/sh\nexit 0\n' > tests/verify.sh
+rm failure
 head=$(commit)
 approve_all
 check feat refus
+# Modifier les règles ou un profil exige un quatrième avis indépendant.
+# Utiliser une branche propre, sans la fusion contenant la donnée fictive.
+git switch -q -c policy "$reference"
+for file in AGENTS.md .codex/agents/quality.toml .codex/agents/audit.toml tests/agents.py; do
+  echo "Proposition" > "$file"
+  head=$(commit)
+  approve_all
+  check feat refus
+  approve "$head" a audit
+  check feat refus
+  approve "$head" d audit
+  check feat ok
+  mission=$("$hook" --mission quality </dev/null)
+  echo "$mission" | grep -q 'Protocole validé'
+  echo "$mission" | grep -q 'Profil validé'
+  if echo "$mission" | grep -q 'Proposition'; then exit 1; fi
+  git switch -q --detach "$reference"
+done
+if "$hook" --mission absent </dev/null 2>/dev/null; then exit 1; fi
+# Le profil candidat ne peut pas servir de référence à sa propre création.
+echo "Proposition" > .codex/agents/audit.toml
+if "$hook" --mission audit </dev/null 2>/dev/null; then exit 1; fi
 echo "OK — publication du journal, revues et blocage des tests en échec."

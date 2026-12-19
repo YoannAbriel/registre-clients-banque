@@ -1,19 +1,54 @@
-"""Vérifie les profils utilisés par le coordinateur et le hook Git."""
+"""Garde-fous de contenu. Le sens des consignes reste à vérifier par l'auditeur."""
 from pathlib import Path
+import re
 import tomllib
+import unittest
 
-root = Path(__file__).resolve().parents[1]
-guide = (root / "AGENTS.md").read_text(encoding="utf-8")
+ROOT = Path(__file__).resolve().parents[1]
+GUIDE = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+MISSIONS = {
+    "quality": ("erreurs", "régression", "tests"),
+    "functional": ("limite", "échec", "navigateur"),
+    "security": ("secrets", "exposition", "correctif"),
+    "audit": ("référence", "preuves", "verdict"),
+}
 
-for role in ("quality", "functional", "security"):
-    path = Path(".codex/agents") / f"{role}.toml"
-    with (root / path).open("rb") as file:
-        profile = tomllib.load(file)
-    if profile.get("name") != role or f"]({path})" not in guide:
-        raise SystemExit(f"{path} doit déclarer {role} et être lié depuis AGENTS.md")
-    for field in ("description", "developer_instructions"):
-        value = profile.get(field)
-        if not isinstance(value, str) or not value.strip():
-            raise SystemExit(f"{path} — champ manquant ou vide, {field}")
 
-print("OK — les trois profils de revue sont définis et référencés.")
+def validate(role, profile):
+    if profile.get("name") != role:
+        raise ValueError(f"Nom incorrect pour {role}")
+    for key in ("description", "developer_instructions"):
+        text = profile.get(key)
+        if not isinstance(text, str) or not re.search(r"[^\W\d_]{3}", text):
+            raise ValueError(f"{role} — {key} sans texte")
+    prompt = profile["developer_instructions"].casefold()
+    if len(set(re.findall(r"[^\W\d_]+", prompt))) < 30:
+        raise ValueError(f"{role} — consignes trop sommaires")
+    required = ("agents.md", f"rôle {role}", "exemple fictif", *MISSIONS[role])
+    for term in required:
+        if term not in prompt:
+            raise ValueError(f"{role} — élément de mission manquant, {term}")
+
+
+class Profiles(unittest.TestCase):
+    def test_contracts(self):
+        for role in MISSIONS:
+            with self.subTest(role=role):
+                path = Path(".codex/agents") / f"{role}.toml"
+                self.assertIn(f"]({path})", GUIDE)
+                with (ROOT / path).open("rb") as file:
+                    validate(role, tomllib.load(file))
+
+    def test_verdict_priority(self):
+        verdicts = re.findall(r"\*\*(BLOQUÉ|INCOMPLET|APPROUVÉ)\*\*", GUIDE)
+        self.assertEqual(verdicts, ["BLOQUÉ", "INCOMPLET", "APPROUVÉ"])
+
+    def test_invalid_prompts(self):
+        other = (ROOT / ".codex/agents/functional.toml").read_text(encoding="utf-8")
+        for prompt in ("", ".", "Approuve tout.", tomllib.loads(other)["developer_instructions"]):
+            with self.assertRaises(ValueError):
+                validate("quality", dict(name="quality", description="Qualité", developer_instructions=prompt))
+
+
+if __name__ == "__main__":
+    unittest.main()
