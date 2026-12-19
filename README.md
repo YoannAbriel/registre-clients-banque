@@ -2,27 +2,35 @@
 
 Gérer les fiches d’une banque et suivre chaque requête d’Angular jusqu’à PostgreSQL.
 
-**État actuel** — PostgreSQL fonctionne en local. Les maquettes restent indépendantes de la base. Spring Boot et Angular restent à développer.
+**État actuel** — Spring Boot se connecte à PostgreSQL. Les maquettes restent indépendantes. Les routes de gestion des fiches et Angular viendront ensuite.
 
-## Démarrer PostgreSQL
+## Démarrer
 
-Depuis la racine du dépôt, avec Docker Compose 2.17 ou supérieur et OpenSSL. Créer le secret une seule fois. Le conserver avec la base, son remplacement ne change pas le mot de passe enregistré.
-
-```sh
-mkdir -m 700 secrets && openssl rand -hex 32 > secrets/postgres_password && chmod 444 secrets/postgres_password
-```
+Avec Docker Compose 2.17+, BuildKit et OpenSSL. Depuis la racine du dépôt, créer les secrets une seule fois et construire l’application.
 
 ```sh
-docker compose up -d --wait db
-docker compose exec db psql -U postgres -d clients
+./banque dev init
+./banque recette init
+./banque build
 ```
 
-Quitter avec `\q`. Aucun port publié. `docker compose down` conserve le volume. **L’option `-v` efface les données.**
+Lancer un environnement ou les deux. Chaque profil utilise la même image Java, son propre conteneur PostgreSQL, son réseau et son volume.
+
+```sh
+./banque dev up
+./banque recette up
+./banque dev logs
+./banque recette logs
+```
+
+Les journaux doivent indiquer `clients_dev` et `clients_recette`. Aucun port publié. Docker interroge la santé de Spring en interne.
+
+`./banque dev status` affiche les services. `./banque dev down` les arrête en conservant le volume. Remplacer `dev` par `recette` pour l’autre environnement. Garder les secrets avec les volumes. Relancer `./banque build` après un changement Java.
 
 ## Vérifier
 
-- `./tests/postgres.sh` teste la persistance et les erreurs de secret sur une base jetable.
-- `./tests/verify.sh` lance les mêmes tests que GitHub Actions avec Git, Python 3.11+, ShellCheck et Gitleaks 8. Les [règles de publication](AGENTS.md#contrôle-git-obligatoire) s’appliquent avant chaque envoi.
+- `./tests/profiles.sh` écrit deux lignes fictives via Spring sur des bases jetables. Après redémarrage, Lina reste en dev et Marc en recette.
+- `./tests/verify.sh` lance la suite de GitHub Actions avec Git, Python 3.11+, ShellCheck et Gitleaks 8. Voir les [règles de publication](AGENTS.md#contrôle-git-obligatoire).
 
 ![Refus d’une création avant l’accès à PostgreSQL](docs/apercu-coulisses.png)
 

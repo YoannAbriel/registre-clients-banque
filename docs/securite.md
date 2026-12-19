@@ -20,9 +20,19 @@ Le 19 décembre 2026, Trivy 0.77.0 a relevé 70 identifiants distincts sur `post
 
 Ces composants restent présents. Avant remise, rechercher une image corrigée, actualiser son empreinte dans `compose.yaml`, relancer le test et `trivy image --scanners vuln "$(docker compose config --images db)"`.
 
-## Avis à vérifier au premier build
+## Serveur du ticket #7
 
-Revue du 18 décembre 2026. Ces avis signalent des risques possibles. Les versions de l’application restent à choisir.
+Le 19 décembre 2026, Trivy 0.77.0 sur Mac ARM64. Aucun signalement sur les 68 entrées de l’arbre Maven converti en inventaire CycloneDX, tests compris. Le scan direct de l’image n’identifie que 21 composants Java.
+
+- Spring Boot 4.2.1 corrige [CVE-2026-59463](https://spring.io/security/cve-2026-59463/). Pilote PostgreSQL 42.7.15, Spring Framework 7.1.1 et Tomcat 11.0.30 vérifiés dans l’archive.
+- Image Java finale après mise à jour Alpine, 6 alertes distinctes dont 3 élevées sur BusyBox et SQLite. La sonde appelle une adresse locale fixe. Aucun accès FTP ni usage de la console SQLite.
+- Image de compilation Maven, 188 alertes distinctes dont 6 élevées. Seule l’archive Java passe dans l’image finale. Aucun secret de base fourni à la compilation.
+
+Avant remise, refaire le build sans cache, actualiser les images et relancer `trivy image --scanners vuln banque-clients:local`. Contrôler aussi la plateforme de livraison.
+
+## Avis suivis
+
+Première revue du 18 décembre 2026.
 
 | Composant | Point à contrôler |
 | --- | --- |

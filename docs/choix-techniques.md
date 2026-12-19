@@ -1,6 +1,6 @@
 # Choix techniques
 
-**Spring Boot et Angular sont imposés.** Yoann a choisi Docker et PostgreSQL. Les bibliothèques et versions restent à confirmer.
+**Spring Boot et Angular sont imposés.** Yoann a choisi Docker et PostgreSQL. Le serveur utilise Java 21 et Spring Boot 4.2.1.
 
 ## Pourquoi PostgreSQL ?
 
@@ -30,7 +30,7 @@ Quand on clique sur « Ajouter », Angular envoie la fiche au **contrôleur** Ja
 
 | Outil envisagé | Rôle |
 | --- | --- |
-| Java 21, Spring Boot 4 et Maven Wrapper | Compiler le serveur et lancer les tests avec une version fixe de Maven. |
+| Java 21, Spring Boot 4.2.1 et Maven 3.9.16 | Docker compile et teste le serveur sans installation Java locale. |
 | Spring Data JPA et Flyway | Relier les objets Java aux lignes SQL et versionner le schéma. |
 | Angular 22 et Node.js 24.15 ou compatible | Construire les formulaires. Vérifier la [compatibilité](https://angular.dev/reference/versions) avant installation. |
 | JUnit et Testcontainers | Tester l’âge à date fixe, puis les requêtes sur PostgreSQL temporaire. |

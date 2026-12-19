@@ -25,7 +25,7 @@ services:
         - CMD-SHELL
         - >-
           PGPASSWORD="$$(cat "$$POSTGRES_PASSWORD_FILE")"
-          psql -X -w -h db -U postgres -d clients -Atc 'SELECT 1'
+          psql -X -w -h db -U postgres -d "$$POSTGRES_DB" -Atc 'SELECT 1'
       interval: 2s
       timeout: 3s
       retries: 15
