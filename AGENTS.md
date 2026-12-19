@@ -12,6 +12,12 @@ Avant toute modification, lire [les décisions](decision.md) et [la sécurité](
 
 Ne pas publier les échanges, coordonnées, secrets ou le journal de travail. Toute publication exige une demande explicite.
 
+## Avant chaque demande de fusion
+
+- Faire relire le diff complet par trois agents indépendants, sans partager leurs conclusions avant la fin. Séparer qualité du code, comportements et bugs, puis sécurité et exploitation.
+- Reproduire les problèmes, corriger et faire revoir les changements. Tester le parcours réel, les erreurs et les cas limites. Inclure le navigateur dès qu’une interface est concernée.
+- Après validation, ouvrir une pull request vers `main`. Résumer les preuves et limites en français, sans demander à Yoann de relire le code. La publication directe du journal reste séparée.
+
 ## Livraison
 
 Suivre le [PRD](PRD.md). Une entité client, cinq opérations Spring Boot et Angular, deux composants communicants minimum. Deux bases PostgreSQL sous Docker, âge configurable, aucun mot de passe dans Git. Démo locale fictive, sans authentification ni pagination.
