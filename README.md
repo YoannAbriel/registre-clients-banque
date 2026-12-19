@@ -2,7 +2,24 @@
 
 Gérer les fiches d’une banque et suivre chaque requête d’Angular jusqu’à PostgreSQL.
 
-**État actuel — maquettes.** Les données et les temps de réponse sont simulés. L’application Spring Boot et Angular reste à développer.
+**État actuel** — PostgreSQL fonctionne en local. Les maquettes restent indépendantes de la base. Spring Boot et Angular restent à développer.
+
+## Démarrer PostgreSQL
+
+Depuis la racine du dépôt, avec Docker Compose v2 et OpenSSL. Créer le secret une seule fois et le conserver avec la base.
+
+```sh
+mkdir -m 700 secrets && openssl rand -hex 32 > secrets/postgres_password && chmod 444 secrets/postgres_password
+```
+
+```sh
+docker compose up -d --wait db
+docker compose exec db psql -U postgres -d clients
+```
+
+Quitter avec `\q`. Aucun port publié. `docker compose down` conserve le volume. **L’option `-v` efface les données.**
+
+Pour tester le redémarrage et la recréation sur une base jetable, lancer `./tests/postgres.sh`.
 
 ![Refus d’une création avant l’accès à PostgreSQL](docs/apercu-coulisses.png)
 
