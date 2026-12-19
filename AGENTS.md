@@ -18,6 +18,12 @@ Ne pas publier les échanges, coordonnées, secrets ou le journal de travail. To
 - Reproduire les problèmes, corriger et faire revoir les changements. Tester le parcours réel, les erreurs et les cas limites. Inclure le navigateur dès qu’une interface est concernée.
 - Après validation, ouvrir une pull request vers `main`. Résumer les preuves et limites en français, sans demander à Yoann de relire le code. La publication directe du journal reste séparée.
 
+### Contrôle Git obligatoire
+
+- À chaque clone, installer le hook avec `install -m 755 .githooks/pre-push "$(git rev-parse --git-common-dir)/hooks/pre-push"`. Le réinstaller après modification. Ne jamais contourner le contrôle.
+- Chaque agent écrit son propre avis favorable dans `$(git rev-parse --git-common-dir)/reviews/<commit>/<rôle>`. Première ligne attendue `APPROVED <commit-complet> <identifiant-agent>`. Utiliser `quality` pour le code, `functional` pour les comportements et `security` pour la sécurité.
+- Le hook exige les trois avis et lance `./tests/verify.sh` sur le commit. Ajouter les tests de chaque fonctionnalité à cette suite. Attendre GitHub Actions au vert avant toute fusion. L’offre actuelle ne bloque pas le bouton de fusion sur GitHub.
+
 ## Livraison
 
 Suivre le [PRD](PRD.md). Une entité client, cinq opérations Spring Boot et Angular, deux composants communicants minimum. Deux bases PostgreSQL sous Docker, âge configurable, aucun mot de passe dans Git. Démo locale fictive, sans authentification ni pagination.

@@ -18,7 +18,7 @@ Le 19 décembre 2026, Trivy 0.77.0 a relevé 70 identifiants distincts sur `post
 - `gosu` embarque Go 1.24.6, visé par [CVE-2025-68121](https://pkg.go.dev/vuln/GO-2026-4337). Démarrer directement avec l’utilisateur système `postgres` évite son exécution.
 - BusyBox 1.38.0-r9 est concerné notamment par CVE-2026-124747. Le démarrage ne télécharge aucun fichier par FTP.
 
-Ces composants restent présents. Avant remise, rechercher une image corrigée, actualiser son empreinte dans `compose.yaml`, relancer le test et `trivy image --scanners vuln "$(docker compose config --images | head -1)"`.
+Ces composants restent présents. Avant remise, rechercher une image corrigée, actualiser son empreinte dans `compose.yaml`, relancer le test et `trivy image --scanners vuln "$(docker compose config --images db)"`.
 
 ## Avis à vérifier au premier build
 

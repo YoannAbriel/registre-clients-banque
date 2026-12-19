@@ -6,7 +6,7 @@ Gérer les fiches d’une banque et suivre chaque requête d’Angular jusqu’�
 
 ## Démarrer PostgreSQL
 
-Depuis la racine du dépôt, avec Docker Compose v2 et OpenSSL. Créer le secret une seule fois et le conserver avec la base.
+Depuis la racine du dépôt, avec Docker Compose 2.17 ou supérieur et OpenSSL. Créer le secret une seule fois. Le conserver avec la base, son remplacement ne change pas le mot de passe enregistré.
 
 ```sh
 mkdir -m 700 secrets && openssl rand -hex 32 > secrets/postgres_password && chmod 444 secrets/postgres_password
@@ -19,7 +19,10 @@ docker compose exec db psql -U postgres -d clients
 
 Quitter avec `\q`. Aucun port publié. `docker compose down` conserve le volume. **L’option `-v` efface les données.**
 
-Pour tester le redémarrage et la recréation sur une base jetable, lancer `./tests/postgres.sh`.
+## Vérifier
+
+- `./tests/postgres.sh` teste la persistance et les erreurs de secret sur une base jetable.
+- `./tests/verify.sh` lance les mêmes tests que GitHub Actions avec Git, ShellCheck et Gitleaks 8. Les [règles de publication](AGENTS.md#contrôle-git-obligatoire) s’appliquent avant chaque envoi.
 
 ![Refus d’une création avant l’accès à PostgreSQL](docs/apercu-coulisses.png)
 

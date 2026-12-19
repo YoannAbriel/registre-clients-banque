@@ -1,41 +1,74 @@
 #!/bin/sh
-# Ce test doit échouer si la base ne survit pas au remplacement du conteneur.
+# Chaque exécution utilise son propre projet Docker et un volume jetable.
 set -eu
 cd "$(dirname "$0")/.."
-test -f compose.yaml || { echo "Configuration PostgreSQL absente" >&2; exit 1; }
-
-# Toutes les opérations, y compris le nettoyage, ciblent un projet jetable.
-tmp=$(mktemp -d)
 project="test-clients-$(openssl rand -hex 8)"
+tmp=$(mktemp -d)
+export POSTGRES_SECRET_FILE="$tmp/password"
+
 compose() {
   docker compose -p "$project" -f compose.yaml "$@"
 }
+
 cleanup() {
-  compose down --volumes
-  rm -f "$tmp/password"
-  rmdir "$tmp"
+  status=$?
+  failed=0
+  compose down --volumes || failed=1
+  rm -f "$tmp/password" "$tmp/original" || failed=1
+  rmdir "$tmp" || failed=1
+  if [ "$status" -ne 0 ]; then exit "$status"; fi
+  exit "$failed"
 }
 trap cleanup EXIT
-openssl rand -hex 32 > "$tmp/password"
-chmod 444 "$tmp/password"  # Lecture par postgres dans le conteneur, dossier privé côté hôte.
-export POSTGRES_SECRET_FILE="$tmp/password"
 
 sql() {
-  compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d clients -Atc "$1"
+  # Les variables sont lues par le shell du conteneur.
+  # shellcheck disable=SC2016
+  compose exec -T db sh -ec '
+    export PGPASSWORD="$(cat "$POSTGRES_PASSWORD_FILE")"
+    exec psql -X -w -h db -U postgres -d clients -v ON_ERROR_STOP=1 -Atc "$1"
+  ' sh "$1"
 }
 
+check_row() {
+  value=$(sql 'SELECT valeur FROM temoin') || { echo "Lecture impossible après $1" >&2; exit 1; }
+  [ "$value" = Lina ] || { echo "Donnée perdue après $1" >&2; exit 1; }
+  echo "OK : ligne retrouvée après $1."
+}
+
+# Dossier privé côté hôte. Le compte postgres doit pouvoir lire le fichier monté.
+openssl rand -hex 32 > "$tmp/password"
+chmod 444 "$tmp/password"
 compose up -d --wait --wait-timeout 60 db
 sql "CREATE TABLE temoin (valeur text); INSERT INTO temoin VALUES ('Lina');"
 compose restart db
 compose up -d --wait --wait-timeout 60 db
-[ "$(sql 'SELECT valeur FROM temoin')" = "Lina" ] || exit 1
-echo "OK : ligne retrouvée après redémarrage."
+check_row redémarrage
 compose down
 compose up -d --wait --wait-timeout 60 db
+check_row recréation
 
-if [ "$(sql "SELECT to_regclass('public.temoin')")" != "temoin" ] ||
-   [ "$(sql 'SELECT valeur FROM temoin')" != "Lina" ]; then
-  echo "Échec : donnée perdue après recréation." >&2
+# Le volume initialisé ne doit pas masquer un secret devenu vide.
+compose down
+mv "$tmp/password" "$tmp/original"
+touch "$tmp/password"
+if compose up -d --wait --wait-timeout 30 db; then
+  echo "Un secret vide a été accepté." >&2
   exit 1
 fi
-echo "OK : ligne retrouvée après recréation du conteneur."
+compose logs db | grep -q 'Secret PostgreSQL vide' || { echo "Échec de démarrage inattendu" >&2; exit 1; }
+compose down
+
+# Un autre secret non vide doit faire échouer la sonde réseau.
+openssl rand -hex 32 > "$tmp/password"
+chmod 444 "$tmp/password"
+if compose up -d --wait --wait-timeout 12 db; then
+  echo "Un autre mot de passe a été accepté." >&2
+  exit 1
+fi
+compose logs db | grep -q 'password authentication failed' || { echo "Échec de connexion inattendu" >&2; exit 1; }
+compose down
+rm -f "$tmp/password"
+mv "$tmp/original" "$tmp/password"
+compose up -d --wait --wait-timeout 60 db
+check_row "restauration du secret"

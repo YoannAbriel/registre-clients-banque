@@ -1,0 +1,45 @@
+#!/bin/bash
+set -euo pipefail
+refuse() { echo "Publication refusée — $*" >&2; exit 1; }
+
+check_reviews() {
+  local sha=$1 folder role status commit reviewer extra seen=" "
+  folder="$(git rev-parse --git-common-dir)/reviews/$sha"
+  for role in quality functional security; do
+    [ -f "$folder/$role" ] || refuse "revue $role absente pour $sha"
+    read -r status commit reviewer extra < "$folder/$role" || refuse "avis $role illisible"
+    [[ $status == APPROVED && $commit == "$sha" && -n $reviewer && -z $extra ]] ||
+      refuse "avis $role invalide ou périmé"
+    [[ $seen != *" $reviewer "* ]] || refuse "trois agents distincts requis"
+    seen+="$reviewer "
+  done
+}
+
+# Tester uniquement les fichiers du commit envoyé, dans un dossier vierge.
+verify_commit() (
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  git archive "$1" | tar -x -C "$tmp"
+  cd "$tmp"
+  ./tests/verify.sh
+)
+
+while read -r source sha target previous <&3; do
+  if [[ $source == "(delete)" ]]; then
+    [[ $target != refs/heads/main ]] || refuse "suppression de main"
+    continue
+  fi
+  if [[ $target == refs/heads/main ]]; then
+    [[ $(git rev-list -1 --parents "$sha") == "$sha $previous" ]] ||
+      refuse "un seul commit sur main"
+    [[ $(git diff --name-only "$previous" "$sha") == decision.md ]] ||
+      refuse "seul decision.md peut aller directement sur main"
+    base=$previous
+  else
+    check_reviews "$sha"
+    base=$(git merge-base origin/main "$sha")
+  fi
+  git diff --check "$base" "$sha"
+  gitleaks git --redact --no-banner --log-opts="$base..$sha" .
+  if [[ $target != refs/heads/main ]]; then verify_commit "$sha"; fi
+done 3<&0 </dev/null
