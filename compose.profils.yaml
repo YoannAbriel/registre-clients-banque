@@ -1,0 +1,31 @@
+services:
+  db:
+    environment:
+      POSTGRES_DB: clients_${BANQUE_ENV:?Choisir dev ou recette}
+    volumes:
+      - ./postgres/init-app.sql:/docker-entrypoint-initdb.d/init-app.sql:ro
+    secrets:
+      - app_password
+
+  api:
+    image: ${BANQUE_IMAGE:?Utiliser ./banque}
+    pull_policy: never
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${BANQUE_ENV}
+    secrets:
+      - source: app_password
+        target: spring.datasource.password
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+secrets:
+  postgres_password:
+    file: ${BANQUE_SECRETS}/${BANQUE_ENV}/postgres_password
+  app_password:
+    file: ${BANQUE_SECRETS}/${BANQUE_ENV}/app_password

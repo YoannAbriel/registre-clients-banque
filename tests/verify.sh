@@ -2,7 +2,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 python3 tests/agents.py
-shellcheck tests/*.sh .githooks/pre-push
+shellcheck banque tests/*.sh .githooks/pre-push
 docker compose -f compose.yaml config --quiet
 ./tests/hooks.sh
 ./tests/postgres.sh
+./tests/profiles.sh

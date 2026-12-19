@@ -1,0 +1,50 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+usage() {
+  echo "Usage : ./banque build ou ./banque {dev|recette} {init|up|status|logs|down}" >&2
+  exit 2
+}
+export BANQUE_IMAGE=banque-clients:local
+if [ "$#" -eq 1 ] && [ "$1" = build ]; then
+  exec docker build -t "$BANQUE_IMAGE" backend
+fi
+[ "$#" -eq 2 ] || usage
+case "$1" in dev|recette) ;; *) usage ;; esac
+export BANQUE_ENV="$1"
+export BANQUE_SECRETS=./secrets
+directory="$BANQUE_SECRETS/$BANQUE_ENV"
+
+compose() {
+  docker compose -p "banque-$BANQUE_ENV" -f compose.yaml -f compose.profils.yaml "$@"
+}
+
+case "$2" in
+  init)
+    umask 077
+    mkdir -p "$BANQUE_SECRETS"
+    mkdir "$directory" || { echo "Initialisation impossible. Conserver les secrets existants." >&2; exit 1; }
+    for name in postgres_password app_password; do
+      openssl rand -hex 32 > "$directory/$name"
+      # Le répertoire reste privé, les comptes des conteneurs lisent le fichier monté.
+      chmod 444 "$directory/$name"
+    done
+    ;;
+  up)
+    for name in postgres_password app_password; do
+      grep -q '[^[:space:]]' "$directory/$name" 2>/dev/null || {
+        echo "Secret absent ou vide pour $BANQUE_ENV. Première utilisation : ./banque $BANQUE_ENV init" >&2
+        exit 1
+      }
+    done
+    docker image inspect "$BANQUE_IMAGE" >/dev/null 2>&1 || {
+      echo "Construire d’abord l’application avec ./banque build" >&2
+      exit 1
+    }
+    compose up -d --no-build --wait --wait-timeout 90
+    ;;
+  status) compose ps ;;
+  logs) compose logs api ;;
+  down) compose down ;;
+  *) usage ;;
+esac
