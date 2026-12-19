@@ -38,7 +38,13 @@ def check(dev, recette):
         ("Morel", "Lina"), ("Morel", "Lina")]
     assert len({UUID(c["id"]) for c in clients}) == len(clients)
     assert clients[-2]["id"] < clients[-1]["id"]
-    assert clients[-2]["email"] != clients[-1]["email"]
+    assert {c["email"]: c["dateNaissance"] for c in clients} == {
+        "zoe@example.org": "1990-08-19",
+        "noe@example.org": "1987-02-21",
+        "adam@example.org": "1972-06-24",
+        "lina.bleu@example.org": "1998-04-12",
+        "lina.vert@example.org": "1989-11-05",
+    }
     for client in clients:
         assert set(client) == {"id", "nom", "prenom", "email", "dateNaissance"}
         assert get(dev, "/" + client["id"]) == client

@@ -14,14 +14,14 @@ compose() {
   env_name=$1
   shift
   BANQUE_ENV="$env_name" docker compose --env-file "$tmp/.env.$env_name" \
-    -p "$project-$env_name" -f compose.yaml -f compose.profils.yaml "$@"
+    -p "$project-$env_name" -f "$tmp/compose.yaml" -f "$tmp/compose.profils.yaml" "$@"
 }
 
 cleanup() {
   failed=0
   for profile in dev recette; do
     BANQUE_ENV="$profile" docker compose --env-file /dev/null -p "$project-$profile" \
-      -f compose.yaml -f compose.profils.yaml down -v || failed=1
+      -f "$tmp/compose.yaml" -f "$tmp/compose.profils.yaml" down -v || failed=1
   done
   if docker image inspect "$BANQUE_IMAGE" >/dev/null 2>&1; then
     docker image rm "$BANQUE_IMAGE" >/dev/null || failed=1
@@ -164,16 +164,40 @@ echo "OK — rotation et récupération après perte du fichier, anciens accès 
 # Une suppression volontaire ne doit pas être annulée par le prochain démarrage.
 sql dev "DELETE FROM registre.client"
 compose dev restart api
-compose dev up -d --no-build --wait --wait-timeout 90
+compose dev up -d --no-build --no-recreate --wait --wait-timeout 90
 python3 tests/lecture.py vide "$(port dev)"
+# Attendre la prise du verrou puis une vraie lecture en attente avant de couper.
+attendre_verrou() {
+  tentative=0
+  while [ "$tentative" -lt 30 ]; do
+    if [ "$(sql dev "SELECT EXISTS (SELECT FROM pg_locks
+      WHERE relation = 'registre.client'::regclass AND $1)")" = t ]; then
+      return
+    fi
+    tentative=$((tentative + 1))
+    sleep 0.1
+  done
+  echo "Verrou attendu absent" >&2
+  exit 1
+}
+
+dev_port=$(port dev)
+sql dev "BEGIN; LOCK TABLE registre.client IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(45)" >"$tmp/verrou" 2>&1 &
+verrou=$!
+attendre_verrou "granted AND mode = 'AccessExclusiveLock'"
+python3 tests/lecture.py panne "$dev_port" &
+lecture=$!
+attendre_verrou "NOT granted AND mode = 'AccessShareLock'"
 compose dev stop db
-python3 tests/lecture.py panne "$(port dev)"
+wait "$verrou" || :  # PostgreSQL interrompt la transaction pendant l'arrêt.
+wait "$lecture"
+python3 tests/lecture.py panne "$dev_port"
 compose dev logs api > "$tmp/panne"
-if grep -q 'DataSourceHealthIndicator.java:' "$tmp/panne"; then
-  echo "Trace de la sonde dans le journal" >&2
+if grep -Eq '\.java:[0-9]+|org\.postgresql\.util\.PSQLException' "$tmp/panne"; then
+  echo "Trace Java dans le journal pendant la panne" >&2
   exit 1
 fi
 compose dev start db
-compose dev up -d --no-build --wait --wait-timeout 90
+compose dev up -d --no-build --no-recreate --wait --wait-timeout 90
 python3 tests/lecture.py vide "$(port dev)"
 echo "OK — suppression persistante, erreur 503 et reprise."
