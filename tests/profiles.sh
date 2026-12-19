@@ -4,6 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 project="test-profils-$(openssl rand -hex 8)"
 tmp=$(mktemp -d)
+export BANQUE_PORT=0
 export BANQUE_IMAGE="$project:local" BANQUE_PROJECT="$project"
 cp banque compose*.yaml "$tmp/"
 cp -R postgres "$tmp/"
@@ -77,6 +78,28 @@ for profile in dev recette; do
   sql "$profile" "CREATE TABLE temoin (prenom text); GRANT SELECT, INSERT ON temoin TO app_$profile;"
 done
 
+port() {
+  address=$(compose "$1" port api 8080)
+  case "$address" in
+    127.0.0.1:*) echo "${address##*:}" ;;
+    *) echo "Port local absent ou exposé au réseau" >&2; exit 1 ;;
+  esac
+}
+
+dev_port=$(port dev)
+recette_port=$(port recette)
+python3 tests/lecture.py "$dev_port" "$recette_port"
+
+# Une erreur interne doit rester distincte d’une base indisponible.
+sql dev "ALTER TABLE registre.client RENAME TO indisponible"
+python3 tests/lecture.py erreur "$dev_port"
+sql dev "ALTER TABLE registre.indisponible RENAME TO client"
+compose dev logs api db > "$tmp/serveur"
+if grep -Eq 'example\.org|Lina|Morel|SELECT id, nom|org.postgresql.util.PSQLException' "$tmp/serveur"; then
+  echo "Détail confidentiel dans les journaux applicatifs" >&2
+  exit 1
+fi
+
 insert() {
   # Spring exécute ce script uniquement dans le conteneur de test éphémère.
   echo "INSERT INTO temoin VALUES ('$2');" > "$tmp/$1.sql"
@@ -137,3 +160,20 @@ for action in rotate reset; do
   done
 done
 echo "OK — rotation et récupération après perte du fichier, anciens accès refusés."
+
+# Une suppression volontaire ne doit pas être annulée par le prochain démarrage.
+sql dev "DELETE FROM registre.client"
+compose dev restart api
+compose dev up -d --no-build --wait --wait-timeout 90
+python3 tests/lecture.py vide "$(port dev)"
+compose dev stop db
+python3 tests/lecture.py panne "$(port dev)"
+compose dev logs api > "$tmp/panne"
+if grep -q 'DataSourceHealthIndicator.java:' "$tmp/panne"; then
+  echo "Trace de la sonde dans le journal" >&2
+  exit 1
+fi
+compose dev start db
+compose dev up -d --no-build --wait --wait-timeout 90
+python3 tests/lecture.py vide "$(port dev)"
+echo "OK — suppression persistante, erreur 503 et reprise."

@@ -2,11 +2,38 @@
 
 **Spring Boot et Angular sont imposés.** Yoann a choisi Docker et PostgreSQL. Le serveur utilise Java 21 et Spring Boot 4.2.1.
 
+## Lire une fiche
+
+```mermaid
+flowchart TD
+    F["Au démarrage · Flyway"] -->|Scripts encore à appliquer| P[(PostgreSQL)]
+    N["Navigateur · GET /api/clients/id"] --> C["Contrôleur · vérifier le format de l’identifiant"]
+    C -->|UUID valide| S["Service · demander la fiche"]
+    C -->|Format incorrect| E["400"]
+    S --> R["Repository · JdbcClient prépare la requête"]
+    R -->|Recherche par identifiant| P
+    P -->|Une ligne| O["200 · fiche"]
+    P -->|Aucune ligne| A["404 · fiche absente"]
+```
+
+**À dire en entretien** — « J’ai deux clientes qui s’appellent Lina Morel. Leur nom sert à les classer. Leur UUID, un identifiant unique, me permet de retrouver la bonne personne. Je peux le montrer en ouvrant les deux fiches et en comparant leurs adresses e-mail. »
+
+| Choix | Avantage | Limite ou raison de changer |
+| --- | --- | --- |
+| **[JdbcClient](https://docs.spring.io/spring-framework/reference/data-access/jdbc/core.html)** | Pour une table, deux requêtes SQL suffisent. Je vois où le tri se fait et l’identifiant est passé en paramètre. | Chaque nouvelle recherche demande du SQL à maintenir. |
+| [Spring Data JPA](https://docs.spring.io/spring-data/jpa/reference/jpa/getting-started.html) | Génère les opérations courantes à partir d’objets Java. Utile si les relations se multiplient. | Il faut comprendre le SQL produit et le chargement des objets liés. |
+| **[Flyway](https://documentation.red-gate.com/flyway/flyway-concepts/migrations/versioned-migrations)** | Enregistre les scripts appliqués. La table existe dans les deux bases, les exemples uniquement en dev. | Une évolution exige un nouveau script. Pour annuler un changement, il faut prévoir la correction. |
+| [Liquibase](https://docs.liquibase.com/concepts/changelogs/changeset.html) | Décrit les changements en SQL ou en formats structurés. Intéressant pour plusieurs moteurs. | Davantage de conventions à apprendre pour une seule table PostgreSQL. |
+| **[Tri dans PostgreSQL](https://www.postgresql.org/docs/18/queries-order.html)** | Même ordre pour tous. Les noms suivent les [règles du français suisse](https://www.postgresql.org/docs/18/collation.html), puis le prénom et l’UUID départagent les homonymes. | Le serveur trie à chaque lecture. Un grand registre justifierait de mesurer le coût et d’étudier un index. |
+| Tri dans Angular | L’utilisateur peut changer de colonne sans recharger une petite liste. | Chaque autre consommateur doit refaire ce travail. Il faut disposer de toute la liste pour la trier. |
+
+**À montrer** — [Comparer dev et recette](../README.md#lire-les-fiches). Une liste vide donne `200` avec `[]`. Une fiche absente donne `404`. Une base indisponible donne `503`, car le serveur ne peut pas savoir si la fiche existe.
+
 ## Pourquoi PostgreSQL ?
 
 Yoann connaît déjà ce moteur. Avec Docker, on peut tester les mêmes requêtes en développement, en recette et sur une base temporaire. En contrepartie, il faut démarrer un service supplémentaire et gérer ses volumes.
 
-Changer de moteur reste simple avant la première migration. Ensuite, il faudra adapter le pilote, les scripts et les tests. Angular peut rester inchangé si l’API garde le même contrat.
+Changer de moteur demanderait d’adapter le pilote, les scripts de migration, le tri et les tests. Angular peut rester inchangé si l’API garde le même contrat.
 
 <details>
 <summary>Comparer les huit moteurs</summary>
@@ -31,7 +58,6 @@ Quand on clique sur « Ajouter », Angular envoie la fiche au **contrôleur** Ja
 | Outil envisagé | Rôle |
 | --- | --- |
 | Java 21, Spring Boot 4.2.1 et Maven 3.9.16 | Docker compile et teste le serveur sans installation Java locale. |
-| Spring Data JPA et Flyway | Relier les objets Java aux lignes SQL et versionner le schéma. |
 | Angular 22 et Node.js 24.15 ou compatible | Construire les formulaires. Vérifier la [compatibilité](https://angular.dev/reference/versions) avant installation. |
 | JUnit et Testcontainers | Tester l’âge à date fixe, puis les requêtes sur PostgreSQL temporaire. |
 | [Server-Timing](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Server-Timing) et [Actuator](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html) | Transmettre les durées et vérifier la disponibilité des services. |

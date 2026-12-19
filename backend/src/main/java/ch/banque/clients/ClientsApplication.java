@@ -1,5 +1,7 @@
 package ch.banque.clients;
 
+import javax.sql.DataSource;
+import org.flywaydb.core.Flyway;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.SmartInitializingSingleton;
@@ -21,12 +23,19 @@ public class ClientsApplication {
 
     // Avant l’ouverture du serveur, interroger la base réellement connectée.
     @Bean
-    SmartInitializingSingleton verifierConnexion(Environment environment, JdbcClient jdbc) {
+    SmartInitializingSingleton preparerBase(Environment environment, JdbcClient jdbc, DataSource source) {
         return () -> {
             String profil = Profil.unique(environment.getActiveProfiles());
             String base = jdbc.sql("SELECT current_database()").query(String.class).single();
             Profil.verifierBase(profil, base);
             log.info("Connexion vérifiée pour {} sur {}", profil, base);
+
+            // Vérifier la cible avant la première écriture, y compris avec un volume existant.
+            String[] scripts = "dev".equals(profil)
+                    ? new String[]{"classpath:db/migration", "classpath:db/dev"}
+                    : new String[]{"classpath:db/migration"};
+            Flyway.configure().dataSource(source).defaultSchema("registre")
+                    .createSchemas(false).locations(scripts).load().migrate();
         };
     }
 }

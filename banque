@@ -92,7 +92,13 @@ def start(*, recreate=True):
     # Recréer aussi les montages si le fichier a été modifié hors du lanceur.
     try:
         flags = ["--force-recreate"] if recreate else []
-        compose("up", "-d", "--no-build", *flags, "--wait", "--wait-timeout", "90", source=env_file)
+        ready = ("--wait", "--wait-timeout", "90")
+        compose("up", "-d", "--no-build", *flags, *ready, "db", source=env_file)
+        # Préparer aussi les volumes antérieurs au #9. Le profil est limité à dev ou recette.
+        compose("exec", "-T", "db", "psql", "-Xw", "-U", "postgres", "-d", f"clients_{profile}",
+                "-v", "ON_ERROR_STOP=1", "-c",
+                f"CREATE SCHEMA IF NOT EXISTS registre AUTHORIZATION app_{profile}")
+        compose("up", "-d", "--no-build", "--no-deps", *flags, *ready, "api", source=env_file)
     except subprocess.CalledProcessError:
         fail(f"Démarrage impossible. Vérifier Docker, l’image (./banque build) et {env_file}. "
              f"Accès perdus ? ./banque {profile} reset")
@@ -152,6 +158,7 @@ profile, action = sys.argv[1:]
 project = os.environ.get("BANQUE_PROJECT", "banque") + "-" + profile
 env_file = Path(f".env.{profile}")
 os.environ["BANQUE_ENV"] = profile
+os.environ.setdefault("BANQUE_PORT", "8080" if profile == "dev" else "8081")
 try:
     with open(__file__, "rb") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

@@ -11,6 +11,12 @@
 - [ ] **Confidentialité.** Provoquer une erreur. Contrôler réponses, journaux et coulisses. Exclure données personnelles, corps des requêtes, secrets, SQL et traces Java.
 - [ ] **Dépendances.** Vérifier versions maintenues, pilote et bibliothèques indirectes avec `./mvnw dependency:tree`. Lancer `npm ci`, `npm audit` et [Trivy](https://trivy.dev/docs/latest/coverage/language/java/) sur l’archive Java et les images. En intégration continue, limiter les permissions et figer les actions tierces.
 
+## Lecture du ticket #9
+
+Le 19 décembre 2026 sur Mac ARM64, les deux modules [Flyway 12.11.0](https://github.com/flyway/flyway/releases/tag/flyway-12.11.0) suivent la version gérée par Spring Boot. Aucun avis GitHub trouvé pour ces versions. Trivy 0.77.0 ne signale rien sur les 70 entrées de l’arbre Maven converti en CycloneDX. Les six alertes système de l’image Java du #7 persistent.
+
+Le serveur écoute sur la boucle locale. Le compte applicatif possède le schéma `registre` pour le migrer au démarrage. En production, séparer les droits de migration de ceux de lecture. Les réponses interdisent la mise en cache et les erreurs de lecture ne reproduisent ni la requête ni la trace Java.
+
 ## Accès locaux du ticket #8
 
 Une personne qui contrôle Docker peut réinitialiser les deux comptes par la connexion locale de PostgreSQL. Limiter cet accès à la machine de démo. Ne pas exporter les conteneurs, qui peuvent contenir les secrets. Les commandes [de rotation et de récupération](../README.md#mots-de-passe-locaux) utilisent [psql](https://www.postgresql.org/docs/18/app-psql.html) sans placer les mots de passe dans les arguments.

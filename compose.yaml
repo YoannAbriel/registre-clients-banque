@@ -11,7 +11,8 @@ services:
           echo "Secret PostgreSQL vide ou illisible" >&2
           exit 1
         }
-        exec docker-entrypoint.sh postgres
+        # Les erreurs ordinaires ne doivent pas reproduire les requêtes du registre.
+        exec docker-entrypoint.sh postgres -c log_min_error_statement=panic -c log_error_verbosity=terse
     environment:
       POSTGRES_DB: clients
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
