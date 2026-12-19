@@ -40,6 +40,6 @@ while read -r source sha target previous <&3; do
     base=$(git merge-base origin/main "$sha")
   fi
   git diff --check "$base" "$sha"
-  gitleaks git --redact --no-banner --log-opts="$base..$sha" .
+  gitleaks git --redact --no-banner --log-opts="--diff-merges=first-parent $base..$sha" .
   if [[ $target != refs/heads/main ]]; then verify_commit "$sha"; fi
 done 3<&0 </dev/null

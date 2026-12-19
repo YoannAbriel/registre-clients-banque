@@ -27,6 +27,6 @@ jobs:
           echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz' | sha256sum -c -
           tar xzf gitleaks.tgz gitleaks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-          ./gitleaks git --redact --no-banner "$GITHUB_WORKSPACE"
+          ./gitleaks git --redact --no-banner --log-opts="--all --diff-merges=first-parent" "$GITHUB_WORKSPACE"
       - name: Tester les scripts, le hook et la base
         run: ./tests/verify.sh
