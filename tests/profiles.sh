@@ -4,19 +4,23 @@ set -eu
 cd "$(dirname "$0")/.."
 project="test-profils-$(openssl rand -hex 8)"
 tmp=$(mktemp -d)
-export BANQUE_IMAGE="$project:local"
+export BANQUE_IMAGE="$project:local" BANQUE_PROJECT="$project"
+cp banque compose*.yaml "$tmp/"
+cp -R postgres "$tmp/"
+unset POSTGRES_PASSWORD APP_PASSWORD
 
 compose() {
   env_name=$1
   shift
-  BANQUE_ENV="$env_name" BANQUE_SECRETS="$tmp/secrets" docker compose \
+  BANQUE_ENV="$env_name" docker compose --env-file "$tmp/.env.$env_name" \
     -p "$project-$env_name" -f compose.yaml -f compose.profils.yaml "$@"
 }
 
 cleanup() {
   failed=0
   for profile in dev recette; do
-    compose "$profile" down -v || failed=1
+    BANQUE_ENV="$profile" docker compose --env-file /dev/null -p "$project-$profile" \
+      -f compose.yaml -f compose.profils.yaml down -v || failed=1
   done
   if docker image inspect "$BANQUE_IMAGE" >/dev/null 2>&1; then
     docker image rm "$BANQUE_IMAGE" >/dev/null || failed=1
@@ -37,7 +41,24 @@ check_data() {
 
 # Le même binaire sert aux deux profils, y compris pour les insertions de test.
 docker build -t "$BANQUE_IMAGE" backend
-cp banque "$tmp/"
+
+# Même un ancien lanceur qui imposerait banque-dev ne peut pas cibler la démo.
+export REAL_DOCKER
+REAL_DOCKER=$(command -v docker)
+cat > "$tmp/docker" <<'GUARD'
+#!/bin/sh
+set -eu
+case " $* " in
+  " compose "*" -p $BANQUE_PROJECT-dev "*|" compose "*" -p $BANQUE_PROJECT-recette "*|\
+  " volume inspect "*" $BANQUE_PROJECT-dev_pgdata "|\
+  " volume inspect "*" $BANQUE_PROJECT-recette_pgdata "|\
+  " run "*" $BANQUE_IMAGE "*|" image inspect $BANQUE_IMAGE "|" image rm $BANQUE_IMAGE ") ;;
+  *) echo "Projet Docker de test obligatoire" >&2; exit 1 ;;
+esac
+exec "$REAL_DOCKER" "$@"
+GUARD
+chmod +x "$tmp/docker"
+export PATH="$tmp:$PATH"
 for invalid in "" prod dev,recette; do
   if "$tmp/banque" "$invalid" init; then exit 1; fi
   if docker run --rm --network none -e SPRING_PROFILES_ACTIVE="$invalid" "$BANQUE_IMAGE" >"$tmp/log" 2>&1; then exit 1; fi
@@ -49,7 +70,7 @@ for profile in dev recette; do
   grep -q 'Secret absent ou vide' "$tmp/log"
   "$tmp/banque" "$profile" init
   if "$tmp/banque" "$profile" init; then exit 1; fi
-  compose "$profile" up -d --no-build --wait --wait-timeout 90 || { compose "$profile" logs; exit 1; }
+  "$tmp/banque" "$profile" up
   compose "$profile" logs api | grep -q "Connexion vérifiée pour $profile sur clients_$profile"
   rights=$(sql "$profile" "SELECT rolsuper OR rolcreatedb OR rolcreaterole FROM pg_roles WHERE rolname='app_$profile'")
   [ "$rights" = f ] || { echo "Compte applicatif absent ou privilégié" >&2; exit 1; }
@@ -86,3 +107,32 @@ compose recette up -d --no-build --wait --wait-timeout 90
 check_data dev Lina
 check_data recette Marc
 echo "OK — Lina en dev, Marc en recette, y compris après recréation et redémarrage."
+
+# Chaque opération doit conserver les lignes et ne modifier que les accès de dev.
+cp "$tmp/.env.recette" "$tmp/recette-avant"
+for action in rotate reset; do
+  cp "$tmp/.env.dev" "$tmp/avant"
+  if [ "$action" = reset ]; then
+    compose dev down
+    mv "$tmp/.env.dev" "$tmp/perdu"
+  fi
+  "$tmp/banque" dev "$action"
+  cmp -s "$tmp/.env.recette" "$tmp/recette-avant"
+  check_data dev Lina
+  check_data recette Marc
+  for role in postgres app_dev; do
+    key=POSTGRES_PASSWORD
+    if [ "$role" = app_dev ]; then key=APP_PASSWORD; fi
+    # shellcheck disable=SC2016
+    if sed -n "s/^$key=//p" "$tmp/avant" | compose dev exec -T db sh -ec '
+      read -r PGPASSWORD
+      export PGPASSWORD
+      psql -X -w -h db -U "$1" -d clients_dev -Atc "SELECT 1"
+    ' sh "$role" >"$tmp/refus" 2>&1; then
+      echo "Ancien accès encore valide" >&2
+      exit 1
+    fi
+    grep -q 'password authentication failed' "$tmp/refus"
+  done
+done
+echo "OK — rotation et récupération après perte du fichier, anciens accès refusés."

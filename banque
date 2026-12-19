@@ -1,50 +1,156 @@
-#!/bin/sh
-set -eu
-cd "$(dirname "$0")"
-usage() {
-  echo "Usage : ./banque build ou ./banque {dev|recette} {init|up|status|logs|down}" >&2
-  exit 2
-}
-export BANQUE_IMAGE=banque-clients:local
-if [ "$#" -eq 1 ] && [ "$1" = build ]; then
-  exec docker build -t "$BANQUE_IMAGE" backend
-fi
-[ "$#" -eq 2 ] || usage
-case "$1" in dev|recette) ;; *) usage ;; esac
-export BANQUE_ENV="$1"
-export BANQUE_SECRETS=./secrets
-directory="$BANQUE_SECRETS/$BANQUE_ENV"
+#!/usr/bin/env python3
+"""Pilotage local de deux projets Docker Compose indépendants."""
+from contextlib import contextmanager
+import fcntl
+import os
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import sys
+import tempfile
+import time
 
-compose() {
-  docker compose -p "banque-$BANQUE_ENV" -f compose.yaml -f compose.profils.yaml "$@"
-}
 
-case "$2" in
-  init)
-    umask 077
-    mkdir -p "$BANQUE_SECRETS"
-    mkdir "$directory" || { echo "Initialisation impossible. Conserver les secrets existants." >&2; exit 1; }
-    for name in postgres_password app_password; do
-      openssl rand -hex 32 > "$directory/$name"
-      # Le répertoire reste privé, les comptes des conteneurs lisent le fichier monté.
-      chmod 444 "$directory/$name"
-    done
-    ;;
-  up)
-    for name in postgres_password app_password; do
-      grep -q '[^[:space:]]' "$directory/$name" 2>/dev/null || {
-        echo "Secret absent ou vide pour $BANQUE_ENV. Première utilisation : ./banque $BANQUE_ENV init" >&2
-        exit 1
-      }
-    done
-    docker image inspect "$BANQUE_IMAGE" >/dev/null 2>&1 || {
-      echo "Construire d’abord l’application avec ./banque build" >&2
-      exit 1
-    }
-    compose up -d --no-build --wait --wait-timeout 90
-    ;;
-  status) compose ps ;;
-  logs) compose logs api ;;
-  down) compose down ;;
-  *) usage ;;
-esac
+def fail(message):
+    raise SystemExit(message)
+
+
+def generate():
+    return (secrets.token_hex(32), secrets.token_hex(32))
+
+
+def validate(values):
+    if len(set(values)) != 2 or not all(re.fullmatch("[0-9a-f]{64}", v) for v in values):
+        fail(f"Secret absent ou vide, invalide ou réutilisé dans {env_file}. Vérifier les accès.")
+    return values
+
+
+def read_env():
+    if not env_file.exists():
+        fail(f"Secret absent ou vide. {env_file} manque. Première utilisation : ./banque {profile} init")
+    if env_file.is_symlink() or not env_file.is_file() or env_file.stat().st_mode & 0o077:
+        fail(f"Fichier privé requis. Vérifier {env_file} et ses permissions (chmod 600).")
+    lines = env_file.read_text().splitlines()
+    if len(lines) != 2 or any(not line.startswith(key + "=") for key, line in zip(keys, lines)):
+        fail(f"Secret absent ou vide ou format incorrect dans {env_file}.")
+    return validate(tuple(line.split("=", 1)[1] for line in lines))
+
+
+@contextmanager
+def staged(values):
+    # Les accès restent privés et temporaires jusqu’à la réussite de l’opération.
+    with tempfile.NamedTemporaryFile(mode="w", dir=".", prefix=f"{env_file}.", delete=False) as tmp:
+        path = Path(tmp.name)
+        try:
+            for key, value in zip(keys, values):
+                print(f"{key}={value}", file=tmp)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+            yield path
+        finally:
+            path.unlink(missing_ok=True)
+
+
+def init():
+    if env_file.exists() or env_file.is_symlink():
+        fail(f"{env_file} existe déjà. Aucun remplacement.")
+    legacy = Path("secrets") / profile
+    if legacy.exists():
+        values = validate(tuple((legacy / key.lower()).read_text().strip() for key in keys))
+        print("Import des accès existants. Les fichiers d’origine sont conservés.")
+    else:
+        values = generate()
+    with staged(values) as path:
+        os.link(path, env_file)
+
+
+def compose(*args, source="/dev/null", **options):
+    return subprocess.run(["docker", "compose", "--env-file", str(source),
+                           "-p", project, "-f", "compose.yaml", "-f", "compose.profils.yaml", *args],
+                          check=True, **options)
+
+
+def start(*, recreate=True):
+    read_env()
+    # Recréer aussi les montages si le fichier a été modifié hors du lanceur.
+    try:
+        flags = ["--force-recreate"] if recreate else []
+        compose("up", "-d", "--no-build", *flags, "--wait", "--wait-timeout", "90", source=env_file)
+    except subprocess.CalledProcessError:
+        fail(f"Démarrage impossible. Vérifier Docker, l’image (./banque build) et {env_file}. "
+             f"Accès perdus ? ./banque {profile} reset")
+
+
+def change_passwords():
+    if action == "rotate":
+        read_env()
+    if env_file.is_symlink() or (env_file.exists() and not env_file.is_file()):
+        fail("Fichier ordinaire requis.")
+    volume = f"{project}_pgdata"
+    owner = subprocess.run(["docker", "volume", "inspect", "-f",
+                            '{{index .Labels "com.docker.compose.project"}}', volume],
+                           capture_output=True, text=True, check=True).stdout.strip()
+    if owner != project:
+        fail("Volume inattendu. Aucun changement.")
+    values = generate()
+    with staged(values) as path:
+        compose("stop", "api")
+        compose("up", "-d", "--no-deps", "--force-recreate", "db", source=path)
+        update_roles(values)
+        path.replace(env_file)
+    # Le service arrêté doit recevoir le nouvel accès, même si sa configuration est identique.
+    compose("rm", "-f", "api")
+    start(recreate=False)
+
+
+def update_roles(values):
+    # Seul l'opérateur Docker peut passer par le socket interne du conteneur.
+    psql = ("exec", "-T", "db", "psql", "-Xw", "-U", "postgres", "-d", f"clients_{profile}",
+            "-v", "ON_ERROR_STOP=1")
+    for _ in range(30):
+        try:
+            compose(*psql, "-c", "SELECT 1", capture_output=True)
+            break
+        except subprocess.CalledProcessError:
+            time.sleep(1)
+    else:
+        fail(f"Base indisponible. Réessayer ./banque {profile} reset.")
+    # Une transaction, deux saisies par rôle. Aucune valeur en argument.
+    answers = "".join((v + "\n") * 2 for v in values)
+    compose(*psql, "-1", "-c", r"\password postgres", "-c", rf"\password app_{profile}",
+            input=answers, text=True, capture_output=True)
+
+
+os.chdir(Path(__file__).resolve().parent)
+keys = ("POSTGRES_PASSWORD", "APP_PASSWORD")
+for key in keys:
+    os.environ.pop(key, None)
+image = os.environ.setdefault("BANQUE_IMAGE", "banque-clients:local")
+if sys.argv[1:] == ["build"]:
+    os.execvp("docker", ["docker", "build", "-t", image, "backend"])
+if (len(sys.argv) != 3 or sys.argv[1] not in ("dev", "recette") or
+        sys.argv[2] not in ("init", "up", "status", "logs", "down", "rotate", "reset")):
+    fail("Usage : ./banque build ou ./banque {dev|recette} {init|up|status|logs|down|rotate|reset}")
+profile, action = sys.argv[1:]
+project = os.environ.get("BANQUE_PROJECT", "banque") + "-" + profile
+env_file = Path(f".env.{profile}")
+os.environ["BANQUE_ENV"] = profile
+try:
+    with open(__file__, "rb") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if action == "init":
+            init()
+        elif action == "up":
+            start()
+        elif action in ("rotate", "reset"):
+            change_passwords()
+        elif action == "logs":
+            compose("logs", "api")
+        else:
+            compose("ps" if action == "status" else "down")
+except BlockingIOError:
+    fail("Une commande est déjà en cours.")
+except (OSError, UnicodeError, subprocess.CalledProcessError):
+    fail(f"Opération impossible. Vérifier Docker, le volume et {env_file}. "
+         f"Après une interruption, relancer ./banque {profile} reset sur une base existante.")

@@ -25,7 +25,7 @@ services:
       retries: 15
 
 secrets:
-  postgres_password:
-    file: ${BANQUE_SECRETS}/${BANQUE_ENV}/postgres_password
+  postgres_password: !override
+    environment: POSTGRES_PASSWORD
   app_password:
-    file: ${BANQUE_SECRETS}/${BANQUE_ENV}/app_password
+    environment: APP_PASSWORD

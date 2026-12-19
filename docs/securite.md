@@ -5,11 +5,15 @@
 ## Contrôles avant livraison
 
 - [ ] **Réseau.** Vérifier avec `docker compose ps` que seule la boucle locale est publiée. Garder PostgreSQL sur le réseau interne. Restreindre origines et types de contenu.
-- [ ] **Secrets.** Monter des [secrets Compose](https://docs.docker.com/compose/how-tos/use-secrets/) hors Git et hors contexte de construction. Vérifier le refus de démarrage sans secret. Relire le diff et scanner l’historique avec [Gitleaks](https://github.com/gitleaks/gitleaks). Remplacer tout secret divulgué.
+- [ ] **Secrets.** Garder les fichiers `.env.dev` et `.env.recette` hors Git et hors compilation. [Compose](https://docs.docker.com/reference/compose-file/secrets/) monte uniquement le mot de passe applicatif dans Spring Boot. Vérifier le refus de démarrage sans secret. Relire le diff et scanner l’historique avec [Gitleaks](https://github.com/gitleaks/gitleaks). Remplacer tout secret divulgué.
 - [ ] **Isolation.** Exiger un profil explicite. Séparer comptes à droits limités, bases et volumes. Vérifier qu’aucune fiche ne passe de dev à recette.
 - [ ] **Entrées.** Limiter la taille des requêtes. Tester directement les quatre champs, l’âge et les identifiants imposés. Utiliser des requêtes paramétrées et afficher les données comme texte.
 - [ ] **Confidentialité.** Provoquer une erreur. Contrôler réponses, journaux et coulisses. Exclure données personnelles, corps des requêtes, secrets, SQL et traces Java.
 - [ ] **Dépendances.** Vérifier versions maintenues, pilote et bibliothèques indirectes avec `./mvnw dependency:tree`. Lancer `npm ci`, `npm audit` et [Trivy](https://trivy.dev/docs/latest/coverage/language/java/) sur l’archive Java et les images. En intégration continue, limiter les permissions et figer les actions tierces.
+
+## Accès locaux du ticket #8
+
+Une personne qui contrôle Docker peut réinitialiser les deux comptes par la connexion locale de PostgreSQL. Limiter cet accès à la machine de démo. Les commandes [de rotation et de récupération](../README.md#mots-de-passe-locaux) utilisent [psql](https://www.postgresql.org/docs/18/app-psql.html) sans placer les mots de passe dans les arguments.
 
 ## Image PostgreSQL du ticket #6
 

@@ -6,7 +6,7 @@ Gérer les fiches d’une banque et suivre chaque requête d’Angular jusqu’�
 
 ## Démarrer
 
-Avec Docker Compose 2.17+, BuildKit et OpenSSL. Depuis la racine du dépôt, créer les secrets une seule fois et construire l’application.
+Sur macOS ou Linux avec Python 3.11+, Docker Compose (testé avec 2.40.3) et BuildKit. Depuis la racine du dépôt, préparer les accès une seule fois et construire l’application.
 
 ```sh
 ./banque dev init
@@ -25,12 +25,23 @@ Lancer un environnement ou les deux. Chaque profil utilise la même image Java, 
 
 Les journaux doivent indiquer `clients_dev` et `clients_recette`. Aucun port publié. Docker interroge la santé de Spring en interne.
 
-`./banque dev status` affiche les services. `./banque dev down` les arrête en conservant le volume. Remplacer `dev` par `recette` pour l’autre environnement. Garder les secrets avec les volumes. Relancer `./banque build` après un changement Java.
+`./banque dev status` affiche les services. `./banque dev down` les arrête en conservant le volume. Remplacer `dev` par `recette` pour l’autre environnement. Relancer `./banque build` après un changement Java.
+
+## Mots de passe locaux
+
+`init` génère deux mots de passe distincts par environnement, ou importe ceux du ticket #7 sans les supprimer. Les fichiers privés `.env.dev` et `.env.recette` restent en clair sur la machine, hors Git. Ne pas les partager ni les modifier à la main.
+
+| Situation | Commande pour dev |
+| --- | --- |
+| Changer les deux mots de passe | `./banque dev rotate` |
+| Fichier perdu ou rotation interrompue sur une base existante | `./banque dev reset` |
+
+Ces commandes remplacent les accès dans PostgreSQL et dans le fichier, puis relancent l’application. Prévoir une courte coupure du profil choisi. Le volume reste en place. La récupération nécessite les droits Docker sur la machine de démo.
 
 ## Vérifier
 
-- `./tests/profiles.sh` écrit deux lignes fictives via Spring sur des bases jetables. Après redémarrage, Lina reste en dev et Marc en recette.
-- `./tests/verify.sh` lance la suite de GitHub Actions avec Git, Python 3.11+, ShellCheck et Gitleaks 8. Voir les [règles de publication](AGENTS.md#contrôle-git-obligatoire).
+- `./tests/profiles.sh` écrit deux lignes fictives via Spring sur des bases jetables. Lina reste en dev et Marc en recette après redémarrage, rotation et perte simulée du fichier.
+- `./tests/verify.sh` lance la suite de GitHub Actions avec Git, OpenSSL, ShellCheck et Gitleaks 8. Voir les [règles de publication](AGENTS.md#contrôle-git-obligatoire).
 
 ![Refus d’une création avant l’accès à PostgreSQL](docs/apercu-coulisses.png)
 
