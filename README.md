@@ -22,7 +22,7 @@ Quitter avec `\q`. Aucun port publié. `docker compose down` conserve le volume.
 ## Vérifier
 
 - `./tests/postgres.sh` teste la persistance et les erreurs de secret sur une base jetable.
-- `./tests/verify.sh` lance les mêmes tests que GitHub Actions avec Git, ShellCheck et Gitleaks 8. Les [règles de publication](AGENTS.md#contrôle-git-obligatoire) s’appliquent avant chaque envoi.
+- `./tests/verify.sh` lance les mêmes tests que GitHub Actions avec Git, Python 3.11+, ShellCheck et Gitleaks 8. Les [règles de publication](AGENTS.md#contrôle-git-obligatoire) s’appliquent avant chaque envoi.
 
 ![Refus d’une création avant l’accès à PostgreSQL](docs/apercu-coulisses.png)
 
