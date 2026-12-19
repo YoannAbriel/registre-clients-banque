@@ -681,16 +681,12 @@
       <details>
         <summary>Comment lire ces mesures simulées ?</summary>
         <p>
-          La lumière rejoue au ralenti un appel POST /api/clients. Le contrôleur reçoit les données. Le
-          service vérifie l’âge. Le repository contacte PostgreSQL si le contrôle réussit. Un segment
-          éteint indique une étape ignorée. Les durées des étapes représentent des temps locaux
-          distincts. L’aller-retour inclut aussi les échanges et la préparation de la réponse.
+          La lumière rejoue une création au ralenti. Un câble éteint signale une étape ignorée.
+          Le temps total inclut les échanges réseau.
         </p>
         <p>
-          Pour chaque scénario, on classe 100 durées fictives par ordre croissant. Le p99 est la 99ᵉ
-          valeur. Une seule durée peut la dépasser. La santé décrit la disponibilité des services. Une
-          demande refusée pour l’âge peut donc coexister avec des services en bon état. Aucun appel
-          réseau réel dans cette maquette.
+          Le p99 est la 99ᵉ durée sur 100 classées de la plus courte à la plus longue.
+          Les mesures sont fictives. La maquette fonctionne hors ligne.
         </p>
       </details>
     </div>
@@ -758,7 +754,7 @@
         times: ["2 ms", "4 ms", "3 ms", "22 ms"],
         title: "Création confirmée",
         reason:
-          "La transaction est validée. Le serveur renvoie la fiche avec son identifiant. Angular l’ajoute à la liste.",
+          "Le serveur confirme la création. Angular ajoute Lina à la liste.",
       },
       {
         ms: 19,
@@ -766,7 +762,7 @@
         times: ["2 ms", "4 ms", "2 ms", "Non sollicité"],
         title: "Création refusée par le service",
         reason:
-          "Lina aura 18 ans demain. Le service refuse la création avant tout accès à la base. Le formulaire conserve la saisie et signale la date.",
+          "Lina aura 18 ans demain. Le service refuse la création avant de contacter la base.",
       },
       {
         ms: 342,
@@ -774,7 +770,7 @@
         times: ["2 ms", "5 ms", "3 ms", "Échec · 310 ms"],
         title: "Connexion à la base impossible",
         reason:
-          "L’âge est valide. La connexion échoue avant l’écriture. Le serveur renvoie une erreur temporaire sans détail interne. La saisie reste disponible.",
+          "La connexion échoue avant l’enregistrement. La saisie reste disponible.",
       },
     ];
     const delay = () => new Promise((resolve) => setTimeout(resolve, 490));

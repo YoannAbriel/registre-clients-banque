@@ -1051,25 +1051,25 @@
         "box",
         "Outils",
         "Qui fait quoi ?",
-        "Choisis une technologie pour voir son rôle dans la gestion des clients.",
+        "Choisis un outil pour découvrir son rôle.",
       ],
       [
         "code",
         "API",
         "Cinq demandes au serveur",
-        "L’API est l’interface de programmation qui permet au navigateur de dialoguer avec le serveur.",
+        "L’API permet au navigateur de dialoguer avec le serveur.",
       ],
       [
         "db",
         "Environnements",
         "Un programme, deux bases",
-        "Ajoute Lina en développement, puis passe en recette pour voir ce qui change.",
+        "Ajoute Lina en dev, puis passe en recette.",
       ],
       [
         "talk",
         "Entretien",
         "À toi de l’expliquer",
-        "Choisis une réponse, puis reformule l’explication à voix haute.",
+        "Choisis une réponse et explique-la à voix haute.",
       ],
     ];
     let page = 0,
@@ -1135,14 +1135,14 @@
           0,
           "Angular · Formulaire",
           "Tu cliques sur « Ajouter »",
-          "Le formulaire est un composant, une partie de la page qui gère les champs. Il transmet la fiche de Lina à la page parente. Cette page pourra ensuite actualiser le composant qui affiche la liste.",
+          "Le formulaire transmet la fiche de Lina à la page. La page gère aussi la liste.",
           record(),
         ],
         [
           1,
           "Spring Boot · Contrôleur",
           "Le serveur reçoit la demande",
-          "Le navigateur envoie un message HTTP, le protocole du Web. POST demande une création. Le contrôleur Java reçoit les champs au format JSON, un texte structuré, vérifie leur format et appelle le service.",
+          "Le navigateur demande une création avec POST. Le contrôleur vérifie les champs reçus au format JSON, puis appelle le service.",
           code(`<b>POST /api/clients</b>
 {
   "nom": "Martin",
@@ -1156,11 +1156,11 @@
           "Spring Boot · Service",
           pass ? "Lina atteint le seuil aujourd’hui" : "Il manque un jour à Lina",
           pass
-            ? "Le service applique la règle métier. À la date de la simulation, Lina a exactement 18 ans. Le seuil de cet exemple vient de la configuration du serveur. On peut le modifier sans réécrire la règle."
-            : "Le service compare les dates complètes. Soustraire les années donnerait 18 à tort. Le serveur refuse la demande avant toute écriture, même si quelqu’un a contourné le formulaire.",
+            ? "Lina a 18 ans aujourd’hui. Le service accepte la fiche. Le seuil se règle sans changer le code."
+            : "Lina a encore 17 ans. Le service refuse la création avant de contacter la base.",
           '<div class="mock"><div class="rule">Date simulée <b>18.12.2026</b></div><div class="rule">Naissance <b>' +
             (pass ? 18 : 19) +
-            '.12.2008</b></div><div class="rule">Minimum illustratif <b>18 ans</b></div><div class="result ' +
+            '.12.2008</b></div><div class="rule">Seuil par défaut <b>18 ans</b></div><div class="result ' +
             (pass ? "" : "error") +
             '">' +
             icon(pass ? "check" : "cross") +
@@ -1176,7 +1176,7 @@
             1,
             "Spring Boot · Repository",
             "Java prépare l’enregistrement",
-            "Le repository est la partie du code chargée de l’accès aux données. Le service lui confie Lina. La bibliothèque de persistance traduit cette opération en SQL, le langage utilisé pour interroger PostgreSQL.",
+            "Le repository relie Java à la base. Il traduit la demande d’enregistrement en SQL, le langage de PostgreSQL.",
             code(`<b>ClientService</b>
     ↓
 clientRepository.save(lina)
@@ -1187,7 +1187,7 @@ clientRepository.save(lina)
             2,
             "PostgreSQL · Persistance",
             "La nouvelle ligne est enregistrée",
-            "PostgreSQL reçoit les valeurs séparément des instructions SQL. Une fois la transaction validée, la fiche est conservée même si on ferme le navigateur. Ici, le numéro 42 est un identifiant fictif.",
+            "PostgreSQL enregistre Lina sous le numéro 42. Sa fiche reste disponible après la fermeture du navigateur.",
             code(`<b>INSERT INTO clients</b>
   (nom, prenom, email, date_naissance)
 VALUES
@@ -1202,14 +1202,14 @@ VALUES
               0,
               "Angular · Réponse",
               "Lina apparaît dans la liste",
-              "Le serveur renvoie le code HTTP 201, qui signifie « créé », et la fiche enregistrée. La page parente ajoute Lina à la liste transmise au composant d’affichage. La page reste ouverte.",
+              "Le code 201 confirme la création. Angular ajoute Lina à la liste sans recharger la page.",
               record(true),
             ]
           : [
               0,
               "Angular · Erreur",
               "La saisie reste à l’écran",
-              "Dans cet exemple, l’API répond avec le code HTTP 400 et indique le champ à corriger. Angular conserve la fiche. Le repository et PostgreSQL n’ont reçu aucune demande d’enregistrement.",
+              "Le code 400 indique une demande invalide. Angular garde la saisie et signale la date à corriger.",
               '<div class="mock"><b>400 · Demande invalide</b><div class="result error">' +
                 icon("cross") +
                 'Date de naissance</div><p>La cliente doit avoir au moins 18 ans.</p><div class="rule">Lignes ajoutées <b>0</b></div></div>',
@@ -1274,48 +1274,48 @@ VALUES
         "Angular",
         "Interface",
         "Le navigateur affiche la fiche",
-        "Angular aide à construire la page en TypeScript, un langage qui ajoute des types à JavaScript. Un composant regroupe une partie de l’écran et son comportement.",
-        "Le formulaire envoie la fiche à la page parente. Après le succès de la création, la page transmet la liste actualisée au composant de liste.",
+        "Angular assemble la page à partir de composants écrits en TypeScript.",
+        "Le formulaire transmet la fiche. La page actualise la liste après confirmation du serveur.",
       ],
       [
         "java",
         "Java",
         "Langage",
         "Le langage des règles métier",
-        "Java est le langage dans lequel on écrit le serveur. Le compilateur transforme les fichiers .java en instructions que la machine virtuelle Java sait exécuter.",
-        "Une méthode Java reçoit la date de naissance, la date du jour et le seuil. Elle décide si la création est autorisée. On peut la tester sans ouvrir le navigateur.",
+        "Java sert à écrire les règles du serveur.",
+        "On peut tester l’âge de Lina à une date précise sans ouvrir le navigateur.",
       ],
       [
         "spring",
         "Spring Boot",
         "Serveur",
         "Le cadre de l’application Java",
-        "Spring Boot simplifie le démarrage et la configuration du serveur. Spring relie les objets Java entre eux. On peut ainsi confier le service au contrôleur sans le construire à la main.",
-        "Le contrôleur reçoit une requête. Le service décide si la règle d’âge est satisfaite. Le repository s’occupe des données. Ce découpage est un choix de conception.",
+        "Spring Boot démarre le serveur et configure les composants Java.",
+        "Le contrôleur reçoit la demande, le service vérifie l’âge et le repository enregistre la fiche.",
       ],
       [
         "maven",
         "Maven",
         "Construction",
         "Préparer le programme",
-        "Maven lit le fichier pom.xml pour connaître les bibliothèques à récupérer et les étapes de construction. Le Wrapper fournit au projet une version précise de Maven.",
-        "Avec le Wrapper proposé, ./mvnw verify compilerait le code, lancerait les tests configurés et vérifierait la construction. Cette commande sera disponible après l’initialisation du projet.",
+        "Maven lit pom.xml pour télécharger les bibliothèques et compiler le code.",
+        "Le Wrapper fixera la version de Maven. La commande ./mvnw verify lancera les tests configurés.",
       ],
       [
         "postgresql",
         "PostgreSQL",
         "Stockage",
         "Conserver les fiches",
-        "PostgreSQL est une base de données relationnelle. Une table regroupe les clients. Chaque ligne correspond à une personne et chaque colonne à un attribut.",
-        "L’identifiant permet de distinguer deux homonymes. Modifier la fiche 42 ne change pas celle qui porte le numéro 43.",
+        "Dans la table clients, chaque ligne représente une personne.",
+        "Deux homonymes ont des identifiants distincts. Modifier la fiche 42 laisse la 43 intacte.",
       ],
       [
         "docker",
         "Docker",
         "Exécution",
         "Reproduire l’environnement",
-        "Une image décrit ce qu’il faut pour lancer un programme. Un conteneur est une instance de cette image. Docker Compose permet de lancer ensemble les services de l’exercice.",
-        "On peut utiliser deux conteneurs PostgreSQL avec des volumes distincts. Les volumes gardent les données quand les conteneurs sont recréés.",
+        "Docker lance un programme dans un conteneur à partir d’une image.",
+        "Compose démarre les bases. Chaque volume conserve les données de son environnement.",
       ],
     ];
     const endpoints = [
@@ -1323,7 +1323,7 @@ VALUES
         "GET",
         "Lister",
         "/api/clients",
-        "La page demande toutes les fiches. Une liste vide est une réponse normale.",
+        "Une liste vide est une réponse normale.",
         "200 OK",
         '[ { "id": 42, "prenom": "Lina", … } ]',
       ],
@@ -1331,7 +1331,7 @@ VALUES
         "GET",
         "Consulter",
         "/api/clients/42",
-        "Le serveur cherche la fiche 42. Si elle n’existe pas, il répond 404, « introuvable ».",
+        "Si la fiche 42 manque, le serveur répond 404.",
         "200 OK",
         '{ "id": 42, "prenom": "Lina", … }',
       ],
@@ -1339,7 +1339,7 @@ VALUES
         "POST",
         "Créer",
         "/api/clients",
-        "Le navigateur transmet les quatre champs. Le serveur valide le format et l’âge avant d’enregistrer la fiche.",
+        "Le serveur vérifie les quatre champs et l’âge avant de créer la fiche.",
         "201 Created",
         '{ "id": 42, "prenom": "Lina", … }',
       ],
@@ -1347,7 +1347,7 @@ VALUES
         "PUT",
         "Modifier",
         "/api/clients/42",
-        "On renvoie la fiche complète avec le nouveau nom. Dans cette proposition, le serveur retourne la version actualisée.",
+        "Le navigateur renvoie la fiche complète avec le nouveau nom.",
         "200 OK",
         '{ "id": 42, "nom": "Roux", … }',
       ],
@@ -1355,7 +1355,7 @@ VALUES
         "DELETE",
         "Supprimer",
         "/api/clients/42",
-        "Le serveur supprime la fiche 42. Après cette opération, une nouvelle consultation de cette fiche renverrait 404.",
+        "Après suppression, consulter la fiche 42 renvoie une erreur 404.",
         "204 No Content",
         "Aucun corps de réponse",
       ],
@@ -1365,7 +1365,7 @@ VALUES
         "Pourquoi vérifier l’âge sur le serveur ?",
         ["Le formulaire peut être contourné.", "Le navigateur ne sait pas comparer des dates."],
         0,
-        "Un autre programme peut envoyer directement une requête à l’API. Le service applique donc la même règle à tous les appels.",
+        "On peut appeler directement le serveur. Il vérifie donc lui-même l’âge.",
       ],
       [
         "À quoi sert le contrôleur ?",
@@ -1374,13 +1374,13 @@ VALUES
           "Il reçoit la requête et appelle le service.",
         ],
         1,
-        "Le contrôleur gère les échanges HTTP. En isolant la règle dans le service, je peux tester le jour exact de l’anniversaire sans démarrer un serveur.",
+        "Le service isole la règle d’âge. On peut ainsi la tester sans démarrer le serveur.",
       ],
       [
         "Comment passer de dev à recette ?",
         ["Je choisis un profil au démarrage.", "Je modifie et recompile la méthode de création."],
         0,
-        "Le profil sélectionne une configuration externe qui pointe vers une base distincte. Je le vérifie en cherchant en recette une fiche créée uniquement en dev.",
+        "Chaque profil utilise sa propre base. Une fiche créée en dev reste absente en recette.",
       ],
       [
         "Quel test vérifie aussi PostgreSQL ?",
@@ -1389,7 +1389,7 @@ VALUES
           "Un test qui crée puis relit une fiche dans une base temporaire.",
         ],
         1,
-        "Le second est un test d’intégration. Le premier est un test unitaire. Chacun vérifie une partie différente du comportement.",
+        "Un test unitaire isole la règle. Un test d’intégration vérifie aussi les échanges avec la base.",
       ],
       [
         "Peut-on exposer cette démo sur Internet ?",
@@ -1398,7 +1398,7 @@ VALUES
           "Il faut d’abord contrôler qui peut lire et modifier les fiches.",
         ],
         1,
-        "Le dépôt privé protège l’accès au code. Une API accessible sans authentification permettrait à toute personne qui la joint de lire et modifier les données. La démo reste locale avec des données fictives.",
+        "Le dépôt privé protège le code. Toute personne ayant accès à cette API peut modifier les fiches.",
       ],
     ];
     function renderOther() {
@@ -1481,7 +1481,7 @@ VALUES
           ">" +
           icon(exists ? "check" : "user") +
           (exists ? "Lina est dans cette base" : "Ajouter Lina en " + profile) +
-          '</button></div></div><div class="reading"><div><div class="tag">Docker Compose</div><h2>Même code, données séparées</h2><p>La recette sert à vérifier l’application dans un environnement distinct du développement. Le profil sélectionne la connexion à utiliser. Les mots de passe restent hors de Git.</p></div>' +
+          '</button></div></div><div class="reading"><div><div class="tag">Docker Compose</div><h2>Même code, données séparées</h2><p>Le profil choisit la base. La recette permet de tester sans toucher aux données de dev.</p></div>' +
           code(
             "SPRING_PROFILES_ACTIVE=" +
               profile +
