@@ -36,8 +36,11 @@ git update-ref refs/remotes/origin/main "$base"
 echo note >> decision.md
 head=$(commit)
 check main ok
+journal=$head
 echo code > app
 head=$(commit)
+check main refus
+base=$journal
 check main refus
 check feat refus
 reviews=".git/reviews/$head"

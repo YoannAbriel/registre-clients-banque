@@ -62,8 +62,13 @@ compose down
 # Un autre secret non vide doit faire échouer la sonde réseau.
 openssl rand -hex 32 > "$tmp/password"
 chmod 444 "$tmp/password"
-if compose up -d --wait --wait-timeout 12 db; then
-  echo "Un autre mot de passe a été accepté." >&2
+if compose up -d --wait --wait-timeout 60 db; then
+  echo "La base est annoncée prête malgré un autre mot de passe." >&2
+  exit 1
+fi
+health=$(docker inspect --format '{{.State.Health.Status}}' "$(compose ps -q db)")
+if [ "$health" != unhealthy ]; then
+  echo "La sonde devait atteindre unhealthy, état obtenu : $health" >&2
   exit 1
 fi
 compose logs db | grep -q 'password authentication failed' || { echo "Échec de connexion inattendu" >&2; exit 1; }
