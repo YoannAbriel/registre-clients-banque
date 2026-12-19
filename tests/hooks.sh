@@ -64,5 +64,7 @@ mkdir -p "$reviews"
 approve "$head" a quality
 approve "$head" b functional
 approve "$head" c security
+# La copie locale réussit, mais le commit envoyé doit toujours échouer.
+printf '#!/bin/sh\nexit 0\n' > tests/verify.sh
 check feat refus
 echo "OK — publication du journal, revues et blocage des tests en échec."
