@@ -13,7 +13,7 @@
 
 ## Accès locaux du ticket #8
 
-Une personne qui contrôle Docker peut réinitialiser les deux comptes par la connexion locale de PostgreSQL. Limiter cet accès à la machine de démo. Les commandes [de rotation et de récupération](../README.md#mots-de-passe-locaux) utilisent [psql](https://www.postgresql.org/docs/18/app-psql.html) sans placer les mots de passe dans les arguments.
+Une personne qui contrôle Docker peut réinitialiser les deux comptes par la connexion locale de PostgreSQL. Limiter cet accès à la machine de démo. Ne pas exporter les conteneurs, qui peuvent contenir les secrets. Les commandes [de rotation et de récupération](../README.md#mots-de-passe-locaux) utilisent [psql](https://www.postgresql.org/docs/18/app-psql.html) sans placer les mots de passe dans les arguments.
 
 ## Image PostgreSQL du ticket #6
 

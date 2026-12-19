@@ -117,6 +117,7 @@ for action in rotate reset; do
     mv "$tmp/.env.dev" "$tmp/perdu"
   fi
   "$tmp/banque" dev "$action"
+  compose dev exec -T api wget -q -O /dev/null http://127.0.0.1:8080/actuator/health
   cmp -s "$tmp/.env.recette" "$tmp/recette-avant"
   check_data dev Lina
   check_data recette Marc

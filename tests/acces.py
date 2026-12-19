@@ -38,14 +38,29 @@ class Acces(unittest.TestCase):
 
     def test_refus_avant_docker(self):
         self.env.touch(mode=0o600)
-        for value in ("", "APP_PASSWORD=", "APP_PASSWORD=$(touch surprise)"):
+        password = secrets.token_hex(32)
+        prefix = f"POSTGRES_PASSWORD={password}\nAPP_PASSWORD="
+        for value in ("", "APP_PASSWORD=", prefix, prefix + password, prefix + "$(touch surprise)"):
             self.env.write_text(value)
             message = self.banque("dev", "up", ok=False)
             self.assertIn(".env.dev", message)
             self.assertNotIn("surprise", message)
             self.assertFalse((self.root / "surprise").exists())
-
             self.assertFalse((self.root / "docker-called").exists())
+
+    def test_import_incomplet_sans_perte(self):
+        legacy = self.root / "secrets/dev"
+        legacy.mkdir(parents=True)
+        original = secrets.token_hex(32)
+        (legacy / "postgres_password").write_text(original)
+        message = self.banque("dev", "init", ok=False)
+        self.assertIn("secrets/dev/app_password", message)
+        self.assertIn("sans volume", message)
+        self.assertFalse(self.env.exists())
+        legacy.rename(self.root / "secrets/ancien")
+        self.banque("dev", "init")
+        self.assertTrue(self.env.is_file())
+        self.assertTrue((self.root / "secrets/ancien/postgres_password").read_text() == original)
 
     def test_import_des_deux_acces_existants(self):
         legacy = self.root / "secrets/dev"

@@ -20,8 +20,12 @@ def generate():
     return (secrets.token_hex(32), secrets.token_hex(32))
 
 
+def valid_password(value):
+    return re.fullmatch("[0-9a-f]{64}", value)
+
+
 def validate(values):
-    if len(set(values)) != 2 or not all(re.fullmatch("[0-9a-f]{64}", v) for v in values):
+    if len(set(values)) != 2 or not all(map(valid_password, values)):
         fail(f"Secret absent ou vide, invalide ou réutilisé dans {env_file}. Vérifier les accès.")
     return values
 
@@ -52,12 +56,24 @@ def staged(values):
             path.unlink(missing_ok=True)
 
 
+def import_password(path):
+    if path.is_file() and not path.is_symlink():
+        try:
+            value = path.read_text().strip()
+            if valid_password(value):
+                return value
+        except (OSError, UnicodeError):
+            pass
+    fail(f"Import impossible. {path} absent ou invalide. Restaurer ce fichier ou, sans volume, "
+         f"déplacer {path.parent} dans un dossier privé hors Git et relancer ./banque {profile} init.")
+
+
 def init():
     if env_file.exists() or env_file.is_symlink():
         fail(f"{env_file} existe déjà. Aucun remplacement.")
     legacy = Path("secrets") / profile
     if legacy.exists():
-        values = validate(tuple((legacy / key.lower()).read_text().strip() for key in keys))
+        values = validate(tuple(import_password(legacy / key.lower()) for key in keys))
         print("Import des accès existants. Les fichiers d’origine sont conservés.")
     else:
         values = generate()
