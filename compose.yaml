@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    user: postgres
+    # L’image ne vérifie le secret qu’à la première initialisation du volume.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        grep -q '[^[:space:]]' "$$POSTGRES_PASSWORD_FILE" || {
+          echo "Secret PostgreSQL vide ou illisible" >&2
+          exit 1
+        }
+        exec docker-entrypoint.sh postgres
+    environment:
+      POSTGRES_DB: clients
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      # Passer par le réseau Docker pour vérifier aussi le mot de passe.
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$(cat "$$POSTGRES_PASSWORD_FILE")"
+          psql -X -w -h db -U postgres -d clients -Atc 'SELECT 1'
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+secrets:
+  postgres_password:
+    file: ${POSTGRES_SECRET_FILE:-./secrets/postgres_password}
+
+volumes:
+  pgdata:

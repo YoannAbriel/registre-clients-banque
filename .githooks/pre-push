@@ -1,0 +1,64 @@
+#!/bin/bash
+set -euo pipefail
+refuse() { echo "Publication refusée — $*" >&2; exit 1; }
+
+# Lire le protocole et le profil dans la référence validée, jamais dans le diff.
+if [[ ${1:-} == --mission ]]; then
+  case ${2:-} in
+    quality|functional|security|audit) ;;
+    *) refuse "profil inconnu" ;;
+  esac
+  reference=$(git rev-parse --verify refs/remotes/origin/main)
+  guide=$(git show "$reference:AGENTS.md")
+  profile=$(git show "$reference:.codex/agents/$2.toml")
+  printf 'Référence %s\n%s\n%s\n' "$reference" "$guide" "$profile"
+  exit 0
+fi
+
+check_reviews() {
+  local sha=$1 reference=$2 base=$3 folder role status commit reviewed reviewer extra seen=" "
+  local roles=(quality functional security)
+  local changes
+  changes=$(git diff --name-only --no-renames "$base" "$sha" -- AGENTS.md .codex .githooks \
+    tests/agents.py tests/hooks.sh tests/verify.sh .github/workflows)
+  if [[ -n $changes ]]; then roles+=(audit); fi
+  folder="$(git rev-parse --git-common-dir)/reviews/$sha"
+  for role in "${roles[@]}"; do
+    [ -f "$folder/$role" ] || refuse "revue $role absente pour $sha"
+    read -r status commit reviewed reviewer extra < "$folder/$role" || refuse "avis $role illisible"
+    [[ $status == APPROVED && $commit == "$sha" && $reviewed == "$reference" && -n $reviewer && -z $extra ]] ||
+      refuse "avis $role invalide ou périmé"
+    [[ $seen != *" $reviewer "* ]] || refuse "agents distincts requis"
+    seen+="$reviewer "
+  done
+}
+
+# Tester uniquement les fichiers du commit envoyé, dans un dossier vierge.
+verify_commit() (
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  git archive "$1" | tar -x -C "$tmp"
+  cd "$tmp"
+  ./tests/verify.sh
+)
+
+while read -r source sha target previous <&3; do
+  if [[ $source == "(delete)" ]]; then
+    [[ $target != refs/heads/main ]] || refuse "suppression de main"
+    continue
+  fi
+  if [[ $target == refs/heads/main ]]; then
+    [[ $(git rev-list -1 --parents "$sha") == "$sha $previous" ]] ||
+      refuse "un seul commit sur main"
+    [[ $(git diff --name-only "$previous" "$sha") == decision.md ]] ||
+      refuse "seul decision.md peut aller directement sur main"
+    base=$previous
+  else
+    reference=$(git rev-parse --verify refs/remotes/origin/main)
+    base=$(git merge-base "$reference" "$sha")
+    check_reviews "$sha" "$reference" "$base"
+  fi
+  git diff --check "$base" "$sha"
+  gitleaks git --redact --no-banner --log-opts="--diff-merges=first-parent $base..$sha" .
+  if [[ $target != refs/heads/main ]]; then verify_commit "$sha"; fi
+done 3<&0 </dev/null

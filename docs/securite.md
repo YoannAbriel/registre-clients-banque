@@ -11,6 +11,15 @@
 - [ ] **Confidentialité.** Provoquer une erreur. Contrôler réponses, journaux et coulisses. Exclure données personnelles, corps des requêtes, secrets, SQL et traces Java.
 - [ ] **Dépendances.** Vérifier versions maintenues, pilote et bibliothèques indirectes avec `./mvnw dependency:tree`. Lancer `npm ci`, `npm audit` et [Trivy](https://trivy.dev/docs/latest/coverage/language/java/) sur l’archive Java et les images. En intégration continue, limiter les permissions et figer les actions tierces.
 
+## Image PostgreSQL du ticket #6
+
+Le 19 décembre 2026, Trivy 0.77.0 a relevé 70 identifiants distincts sur `postgres:18.7-alpine` (ARM64), dont 1 critique et 31 élevés. Ces alertes concernent les outils de l’image.
+
+- `gosu` embarque Go 1.24.6, visé par [CVE-2025-68121](https://pkg.go.dev/vuln/GO-2026-4337). Démarrer directement avec l’utilisateur système `postgres` évite son exécution.
+- BusyBox 1.38.0-r9 est concerné notamment par CVE-2026-124747. Le démarrage ne télécharge aucun fichier par FTP.
+
+Ces composants restent présents. Avant remise, rechercher une image corrigée, actualiser son empreinte dans `compose.yaml`, relancer le test et `trivy image --scanners vuln "$(docker compose config --images db)"`.
+
 ## Avis à vérifier au premier build
 
 Revue du 18 décembre 2026. Ces avis signalent des risques possibles. Les versions de l’application restent à choisir.
