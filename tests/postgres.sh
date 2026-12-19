@@ -14,7 +14,7 @@ cleanup() {
   status=$?
   failed=0
   compose down --volumes || failed=1
-  rm -f "$tmp/password" "$tmp/original" || failed=1
+  rm -f "$tmp/password" "$tmp/empty" "$tmp/wrong" || failed=1
   rmdir "$tmp" || failed=1
   if [ "$status" -ne 0 ]; then exit "$status"; fi
   exit "$failed"
@@ -50,8 +50,10 @@ check_row recréation
 
 # Le volume initialisé ne doit pas masquer un secret devenu vide.
 compose down
-mv "$tmp/password" "$tmp/original"
-touch "$tmp/password"
+# Un fichier par scénario pour éviter de réutiliser un montage en cache.
+export POSTGRES_SECRET_FILE="$tmp/empty"
+touch "$POSTGRES_SECRET_FILE"
+chmod 444 "$POSTGRES_SECRET_FILE"
 if compose up -d --wait --wait-timeout 30 db; then
   echo "Un secret vide a été accepté." >&2
   exit 1
@@ -60,8 +62,9 @@ compose logs db | grep -q 'Secret PostgreSQL vide' || { echo "Échec de démarra
 compose down
 
 # Un autre secret non vide doit faire échouer la sonde réseau.
-openssl rand -hex 32 > "$tmp/password"
-chmod 444 "$tmp/password"
+export POSTGRES_SECRET_FILE="$tmp/wrong"
+openssl rand -hex 32 > "$POSTGRES_SECRET_FILE"
+chmod 444 "$POSTGRES_SECRET_FILE"
 if compose up -d --wait --wait-timeout 60 db; then
   echo "La base est annoncée prête malgré un autre mot de passe." >&2
   exit 1
@@ -73,7 +76,6 @@ if [ "$health" != unhealthy ]; then
 fi
 compose logs db | grep -q 'password authentication failed' || { echo "Échec de connexion inattendu" >&2; exit 1; }
 compose down
-rm -f "$tmp/password"
-mv "$tmp/original" "$tmp/password"
+export POSTGRES_SECRET_FILE="$tmp/password"
 compose up -d --wait --wait-timeout 60 db
 check_row "restauration du secret"
