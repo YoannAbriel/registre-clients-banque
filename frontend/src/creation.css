@@ -552,8 +552,13 @@ dialog button:focus-visible,
   }
 }
 
-.relire {
-  margin-right: auto;
+.comparaison .buttons,
+.buttons.confirmer {
+  justify-content: start;
+}
+.confirmer .helper {
+  order: 1;
+  margin: 0 0 0 auto;
 }
 .btn.danger {
   background: #ac2929;

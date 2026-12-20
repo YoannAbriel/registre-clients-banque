@@ -43,6 +43,49 @@ async function creer(email) {
   return id;
 }
 
+// Une liste lente après « Voir la fiche » ne doit pas rouvrir une fiche pendant un ajout.
+async function lectureTardive(id) {
+  const page = await ouvrir(id);
+  await bouton(page, 'Modifier').click();
+  await bouton(page, 'Sous le capot').click();
+  await champ(page, 'Nom').fill('Martin');
+  await bouton(page, 'Enregistrer').click();
+  let liberer;
+  const attente = new Promise((resolve) => {
+    liberer = resolve;
+  });
+  await page.route(
+    liste,
+    async (route) => {
+      const response = await route.fetch();
+      await attente;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  const lecture = page.waitForRequest(liste);
+  await bouton(page, 'Voir la fiche').click();
+  await lecture;
+  try {
+    await bouton(page, 'Ajouter un client').click();
+    await champ(page, 'Nom').fill('Roux');
+    await champ(page, 'Prénom').fill('Léa');
+    await champ(page, 'Adresse e-mail').fill('ajout.tardif@example.org');
+    await champ(page, 'Date de naissance').fill(initial.dateNaissance);
+    const creation = page.waitForResponse(liste);
+    await bouton(page, 'Enregistrer').click();
+    ids.push((await (await creation).json()).id);
+    await bouton(page, 'Voir la liste').waitFor();
+  } finally {
+    liberer();
+  }
+  await page
+    .locator('#client-' + id)
+    .getByText(/Martin/)
+    .waitFor();
+  assert.equal(await volet(page).locator('code').innerText(), 'POST /api/clients');
+}
+
 async function reponsesPerdues(id) {
   const page = await ouvrir(id);
   const url = liste + '/' + id;
@@ -57,11 +100,11 @@ async function reponsesPerdues(id) {
     );
 
   await bouton(page, 'Modifier').click();
-  await champ(page, 'Nom').fill('Aubert');
+  await champ(page, 'Nom').fill(' Aubert ');
   await champ(page, 'Date de naissance').fill('2015-01-01');
   await bouton(page, 'Enregistrer').click();
   await page.locator('input[type=date]:focus[aria-invalid=true]').waitFor();
-  assert.equal(await champ(page, 'Nom').inputValue(), 'Aubert');
+  assert.equal(await champ(page, 'Nom').inputValue(), ' Aubert ');
   await champ(page, 'Date de naissance').fill(initial.dateNaissance);
   await couperApresEcriture();
   const debut = requetes.length;
@@ -103,14 +146,17 @@ try {
   await bouton(a, 'Modifier').click();
   assert.equal(await champ(a, 'Date de naissance').inputValue(), '1994-03-02');
   await bouton(a, 'Annuler').click();
-  await bouton(a, 'Supprimer').click();
+  await a.setViewportSize({ width: 850, height: 1080 });
+  await bouton(a, 'Supprimer').dblclick({ delay: 70 });
   await carte(a).getByText('Lina Morel', { exact: true }).waitFor();
   await carte(a).getByText(initial.email, { exact: true }).waitFor();
   await bouton(a, 'Annuler').click();
   assert.equal(requetes.length, avant);
+  await a.setViewportSize({ width: 1280, height: 800 });
 
   await bouton(b, 'Modifier').click();
   await champ(b, 'Prénom').fill('Lise');
+  await champ(b, 'Nom').fill('Morel ');
   await b.keyboard.press('Escape');
   await bouton(b, 'Continuer la saisie').click();
   await bouton(a, 'Modifier').click();
@@ -119,6 +165,7 @@ try {
   await bouton(a, 'Enregistrer').click();
   await a.locator('input[type=email]:focus[aria-invalid=true]').waitFor();
   assert.match(await volet(a).innerText(), /HTTP 409/);
+  await champ(a, 'Nom').fill('Durand');
   await champ(a, 'Adresse e-mail').fill(nouvelle);
   const envoi = a.waitForResponse(url);
   await bouton(a, 'Enregistrer').dblclick();
@@ -145,24 +192,28 @@ try {
   await bouton(b, 'Comparer les versions').click();
   const comparaison = carte(b).getByRole('group');
   await comparaison.first().waitFor();
-  assert.equal(await comparaison.count(), 2);
+  assert.equal(await comparaison.count(), 3);
   for (const valeur of [initial.email, nouvelle, 'Lise', 'Lina']) {
     await comparaison.getByText(valeur, { exact: true }).waitFor();
   }
-  const options = comparaison.first().getByRole('radio');
+  const options = carte(b).getByRole('group', { name: 'Prénom' }).getByRole('radio');
   await options.first().press('ArrowRight');
   assert.ok(await options.last().isChecked());
   await options.last().press('ArrowLeft');
   assert.ok(await options.first().isChecked());
-  await bouton(b, 'Reprendre la correction').click();
+  const appelsAvantReprise = requetes.length;
+  await bouton(b, 'Reprendre la correction').dblclick({ delay: 70 });
+  assert.equal(await champ(b, 'Nom').inputValue(), 'Durand');
+  assert.equal(requetes.length, appelsAvantReprise);
   assert.equal(await champ(b, 'Prénom').inputValue(), 'Lise');
   assert.equal(await champ(b, 'Adresse e-mail').inputValue(), nouvelle);
   await bouton(b, 'Enregistrer').click();
   await bouton(b, 'Voir la fiche').click();
-  await b.locator('aside').getByText('Lise Morel').waitFor();
+  await b.locator('aside').getByText('Lise Durand').waitFor();
   assert.deepEqual(await (await api.get(url)).json(), {
     ...initial,
     id,
+    nom: 'Durand',
     prenom: 'Lise',
     email: nouvelle,
   });
@@ -175,7 +226,7 @@ try {
   const relire = bouton(a, 'Relire la fiche');
   const zone = await relire.boundingBox();
   await relire.click();
-  await carte(a).getByText('Lise Morel', { exact: true }).waitFor();
+  await carte(a).getByText('Lise Durand', { exact: true }).waitFor();
   // Une réponse rapide entre les deux clics ne doit pas transformer le second en confirmation.
   await a.mouse.click(zone.x + zone.width / 2, zone.y + zone.height / 2, { clickCount: 2 });
   await bouton(a, 'Supprimer définitivement').waitFor();
@@ -200,6 +251,7 @@ try {
   await bouton(b, 'Voir la liste').click();
   await bouton(b, 'Abandonner').click();
   await b.locator('#client-' + id).waitFor({ state: 'detached' });
+  await lectureTardive(homonyme);
   await reponsesPerdues(homonyme);
   assert.deepEqual(erreurs, []);
   console.log('OK — annulation, correction, conflit entre onglets, confirmation et homonyme.');

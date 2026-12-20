@@ -28,7 +28,7 @@
             @if (ajout) {
               <button class="btn" (click)="recommencer()">Ajouter un autre client</button>
             }
-            <button class="btn primary" id="retour" (click)="sortir()">
+            <button class="btn primary" id="retour" (click)="$event.detail <= 1 && sortir()">
               {{ ajout || suppression ? 'Voir la liste' : 'Voir la fiche' }}
             </button>
           </div>
@@ -67,28 +67,25 @@
           @if (actuel.type === 'disparue') {
             <p class="probleme" role="alert" tabindex="-1" id="absente">Cette fiche n’existe plus.</p>
           }
-          <div class="buttons">
+          <!-- Décaler la confirmation du bouton initial et garder Annuler au clavier. -->
+          <div class="buttons" [class.confirmer]="suppression && (actuel.type === 'saisie' || actuel.type === 'envoi')">
             @if (actuel.type === 'disparue') {
               <button type="button" class="btn primary" (click)="fermer()">Voir la liste</button>
-            } @else if (actuel.type === 'relire' && suppression) {
-              <!-- Ne jamais superposer la relecture et la confirmation en cas de double clic. -->
-              <button type="button" class="btn primary relire" id="verifier" (click)="verifier()">Relire la fiche</button>
-              <button type="button" class="btn" (click)="fermer()">Annuler</button>
             } @else {
               <span class="helper">{{ suppression ? 'La suppression est définitive.' : 'Tous les champs sont obligatoires.' }}</span>
               <button type="button" id="annuler" class="btn" [disabled]="occupe()" (click)="fermer()">Annuler</button>
               @if (actuel.type === 'relire') {
                 <button type="button" class="btn primary" id="verifier" (click)="verifier()">
-                  {{ ajout ? 'Vérifier la liste' : 'Comparer les versions' }}
+                  {{ ajout ? 'Vérifier la liste' : suppression ? 'Relire la fiche' : 'Comparer les versions' }}
                 </button>
               } @else if (actuel.type === 'verification') {
                 <button type="button" class="btn primary" disabled>Vérification…</button>
               } @else if (suppression) {
-                <button type="button" class="btn danger" [disabled]="occupe()" (click)="supprimer()">
+                <button type="button" class="btn danger" [disabled]="occupe()" (click)="$event.detail <= 1 && supprimer()">
                   {{ occupe() ? 'Suppression…' : 'Supprimer définitivement' }}
                 </button>
               } @else {
-                <button class="btn primary" [disabled]="occupe()">{{ occupe() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+                <button class="btn primary" [disabled]="occupe()" (click)="filtrerClic($event)">{{ occupe() ? 'Enregistrement…' : 'Enregistrer' }}</button>
               }
             }
           </div>

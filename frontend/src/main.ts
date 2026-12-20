@@ -54,6 +54,8 @@ class Registre {
     this.lectureListe = this.api.lister().subscribe({
       next: (clients) => {
         this.liste.set({ etat: 'succes', valeur: clients });
+        // Un ajout lancé pendant le chargement a pris la main sur la fiche et le volet.
+        if (this.operation()) return;
         if (aOuvrir && clients.some((client) => client.id === aOuvrir)) {
           this.ouvrir(aOuvrir);
           this.cibler('fermer');

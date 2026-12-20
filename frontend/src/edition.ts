@@ -79,6 +79,11 @@ export class Edition {
     this.erreurChamp.set('');
   }
 
+  // Un deuxième clic sur « Reprendre » peut tomber sur le bouton du formulaire.
+  filtrerClic(event: MouseEvent) {
+    if (event.detail > 1) event.preventDefault();
+  }
+
   supprimer() {
     const fiche = this.fiche;
     if (!fiche || this.operation().type !== 'suppression' || this.etat().type !== 'saisie') return;
@@ -90,11 +95,17 @@ export class Edition {
     });
   }
 
+  // Comparer les mêmes valeurs qu’à l’envoi, même si la saisie contient des espaces.
+  private valeursNettes() {
+    const valeurs = this.formulaire.getRawValue();
+    for (const { cle } of this.champs) valeurs[cle] = valeurs[cle].trim();
+    return valeurs;
+  }
+
   soumettre() {
     if (this.etat().type !== 'saisie' || this.operation().type === 'suppression') return;
-    const valeurs = this.formulaire.getRawValue();
+    const valeurs = this.valeursNettes();
     for (const { cle } of this.champs) {
-      valeurs[cle] = valeurs[cle].trim();
       if (!valeurs[cle]) {
         this.signaler('Renseignez ce champ.', cle);
         return;
@@ -153,13 +164,13 @@ export class Edition {
   verifier() {
     if (this.etat().type !== 'relire') return;
     this.etat.set({ type: 'verification' });
-    const saisie = this.formulaire.getRawValue();
+    const saisie = this.valeursNettes();
     const fiche = this.fiche;
     if (!fiche) {
       this.api.lister().subscribe({
         next: (clients) => {
           const existe = clients.some(
-            (c) => c.email.toLowerCase() === saisie.email.trim().toLowerCase(),
+            (c) => c.email.toLowerCase() === saisie.email.toLowerCase(),
           );
           this.etat.set({ type: 'saisie' });
           if (existe) {

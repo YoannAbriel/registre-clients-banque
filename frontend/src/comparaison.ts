@@ -26,10 +26,10 @@ export const champs = [
                   [checked]="choix[champ.cle] === valeur"
                   (change)="choix[champ.cle] = valeur"
                 />
-                <span
-                  >{{ source.label
-                  }}<strong>{{ champ.type === 'date' ? date(valeur) : valeur }}</strong></span
-                >
+                <span>
+                  {{ source.label }}
+                  <strong>{{ champ.type === 'date' ? date(valeur) : valeur }}</strong>
+                </span>
               </label>
             }
           </fieldset>
