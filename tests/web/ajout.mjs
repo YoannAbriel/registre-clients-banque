@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import { verifierErreurs } from './champs.mjs';
 
 const [web, api] = process.argv.slice(2);
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -25,6 +26,21 @@ try {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto(web);
   await btn('Ajouter un client').click();
+  await verifierErreurs(page);
+  await btn('Enregistrer').click();
+  await page.locator('#nom:focus').waitFor();
+  await verifierErreurs(page, 'nom', 'prenom', 'email', 'dateNaissance');
+  await champ('Nom').fill('Aubert');
+  await champ('Prénom').fill('   ');
+  await verifierErreurs(page, 'prenom', 'email', 'dateNaissance');
+  await btn('Enregistrer').click();
+  await page.locator('#prenom:focus').waitFor();
+  assert.equal(await champ('Nom').inputValue(), 'Aubert');
+  assert.ok(!appels.includes('POST'));
+  await btn('Annuler').click();
+  await btn('Abandonner').click();
+  await btn('Ajouter un client').click();
+  await verifierErreurs(page);
   // Chrome conserve un jour ou un mois isolé tout en renvoyant une valeur vide.
   const naissance = champ('Date de naissance');
   await naissance.focus();

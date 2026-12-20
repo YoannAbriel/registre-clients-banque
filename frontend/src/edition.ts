@@ -45,6 +45,7 @@ export class Edition {
   readonly date = dateSuisse;
   readonly message = signal('');
   readonly erreurChamp = signal('');
+  private readonly validationDemandee = signal(false);
   readonly champs = champs;
   readonly formulaire = inject(NonNullableFormBuilder).group({
     nom: '',
@@ -74,7 +75,15 @@ export class Edition {
     return this.etat().type === 'envoi' || this.etat().type === 'verification';
   }
 
-  effacerErreur() {
+  erreurPour(cle: keyof Saisie) {
+    if (this.validationDemandee() && !this.formulaire.controls[cle].value.trim()) {
+      return 'Renseignez ce champ.';
+    }
+    return this.erreurChamp() === cle ? this.message() : '';
+  }
+
+  effacerErreur(cle?: keyof Saisie) {
+    if (cle && this.erreurChamp() && this.erreurChamp() !== cle) return;
     this.message.set('');
     this.erreurChamp.set('');
   }
@@ -105,11 +114,11 @@ export class Edition {
   soumettre() {
     if (this.etat().type !== 'saisie' || this.operation().type === 'suppression') return;
     const valeurs = this.valeursNettes();
-    for (const { cle } of this.champs) {
-      if (!valeurs[cle]) {
-        this.signaler('Renseignez ce champ.', cle);
-        return;
-      }
+    this.validationDemandee.set(true);
+    const premierVide = this.champs.find(({ cle }) => !valeurs[cle]);
+    if (premierVide) {
+      this.cibler(premierVide.cle);
+      return;
     }
     const fiche = this.fiche;
     this.effacerErreur();
@@ -236,6 +245,7 @@ export class Edition {
   }
 
   recommencer() {
+    this.validationDemandee.set(false);
     this.formulaire.reset();
     this.etat.set({ type: 'saisie' });
     this.cibler('nom');

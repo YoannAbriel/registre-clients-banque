@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import { verifierErreurs } from './champs.mjs';
 
 const web = process.argv[2];
 const liste = web + '/api/clients';
@@ -187,6 +188,19 @@ try {
   await rouvrirAuClavier(a);
   await bouton(a, 'Modifier').click();
   assert.equal(await champ(a, 'Date de naissance').inputValue(), '1994-03-02');
+  await champ(a, 'Prénom').fill('');
+  await champ(a, 'Date de naissance').fill('');
+  await verifierErreurs(a);
+  await bouton(a, 'Enregistrer').click();
+  await a.locator('#prenom:focus').waitFor();
+  await verifierErreurs(a, 'prenom', 'dateNaissance');
+  await champ(a, 'Prénom').fill(initial.prenom);
+  await verifierErreurs(a, 'dateNaissance');
+  await bouton(a, 'Enregistrer').click();
+  await a.locator('#dateNaissance:focus').waitFor();
+  assert.equal(await champ(a, 'Adresse e-mail').inputValue(), initial.email);
+  await champ(a, 'Date de naissance').fill(initial.dateNaissance);
+  await verifierErreurs(a);
   await bouton(a, 'Annuler').click();
   await a.setViewportSize({ width: 850, height: 1080 });
   await bouton(a, 'Supprimer').dblclick({ delay: 70 });
@@ -208,6 +222,7 @@ try {
   await a.locator('input[type=email]:focus[aria-invalid=true]').waitFor();
   assert.match(await volet(a).innerText(), /HTTP 409/);
   await champ(a, 'Nom').fill('Durand');
+  await verifierErreurs(a, 'email');
   await champ(a, 'Adresse e-mail').fill(nouvelle);
   const envoi = a.waitForResponse(url);
   await bouton(a, 'Enregistrer').dblclick();

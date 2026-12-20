@@ -65,7 +65,7 @@ flowchart LR
 
 ## Signaler les champs vides
 
-Parcours prévu au #16, pour l’ajout et la modification.
+À l’ajout et à la modification (#16).
 
 ```mermaid
 flowchart LR
@@ -80,7 +80,7 @@ flowchart LR
 | **Tous les champs vides à la fois** | On voit en une fois ce qui manque. | Chaque message doit disparaître indépendamment. |
 | Un seul à la fois | Un seul message à lire. | Plusieurs clics pour découvrir les autres oublis. |
 
-**Vérifié avant changement** — Dans Chrome, valider la carte vide affiche « Renseignez ce champ. » sous le nom uniquement. Aucun envoi au serveur.
+**Vérifié dans Chrome** — Effacer le prénom et la date puis enregistrer affiche deux messages. Renseigner le prénom laisse celui de la date. Aucun envoi tant qu’un champ manque.
 
 **À dire** — « Le formulaire montre tout de suite ce qui manque. Le serveur vérifie toujours les quatre champs, même si la demande vient d’un autre outil. »
 

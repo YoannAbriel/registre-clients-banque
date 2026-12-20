@@ -37,7 +37,7 @@
         <app-comparaison [initiale]="fiche" [saisie]="actuel.saisie" [recente]="actuel.recente"
           (reprendre)="reprendre($event)" (annuler)="fermer()"/>
       } @else {
-        <form [formGroup]="formulaire" (ngSubmit)="soumettre()" autocomplete="off" (input)="effacerErreur()">
+        <form [formGroup]="formulaire" (ngSubmit)="soumettre()" autocomplete="off">
           @if (suppression && fiche) {
             <section class="identite">
               <h3>{{fiche.prenom}} {{fiche.nom}}</h3>
@@ -47,13 +47,14 @@
           } @else {
             <div class="fields">
               @for (champ of champs; track champ.cle) {
-                @let erreur = erreurChamp() === champ.cle;
+                @let erreur = erreurPour(champ.cle);
+                @let idErreur = 'erreur-' + champ.cle;
                 <div>
                   <label [for]="champ.cle">{{champ.label}}</label>
                   <input required [id]="champ.cle" [type]="champ.type" [formControlName]="champ.cle"
-                    [readOnly]="actuel.type !== 'saisie'"
-                    [attr.aria-invalid]="erreur" [attr.aria-describedby]="erreur?'erreur-champ':null">
-                  @if (erreur) { <small id="erreur-champ" role="alert">{{message()}}</small> }
+                    [readOnly]="actuel.type !== 'saisie'" (input)="effacerErreur(champ.cle)"
+                    [attr.aria-invalid]="!!erreur" [attr.aria-describedby]="erreur ? idErreur : null">
+                  @if (erreur) { <small [id]="idErreur" role="alert">{{erreur}}</small> }
                 </div>
               }
             </div>
