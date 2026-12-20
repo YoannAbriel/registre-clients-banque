@@ -11,6 +11,15 @@
 - [ ] **Confidentialité.** Provoquer une erreur. Contrôler réponses, journaux et coulisses. Exclure données personnelles, corps des requêtes, secrets, SQL et traces Java.
 - [ ] **Dépendances.** Vérifier versions maintenues, pilote et bibliothèques indirectes avec `./mvnw dependency:tree`. Lancer `npm ci`, `npm audit` et [Trivy](https://trivy.dev/docs/latest/coverage/language/java/) sur l’archive Java et les images. En intégration continue, limiter les permissions et figer les actions tierces.
 
+## Interface du ticket #13
+
+Le 20 décembre 2026 sur Mac ARM64, `npm audit` ne signale rien pour les deux fichiers de verrouillage (Angular 22.3.4 et Playwright Core 1.66.1). Trivy 0.77.0 relève encore des alertes sur les images.
+
+- Compilation Node.js 24.24.0 Alpine, 32 alertes distinctes dont 23 élevées. Utiliser les dépendances verrouillées, sans scripts d’installation ni accès à la base. Seuls les fichiers web passent dans l’image finale.
+- Nginx 1.30.9 Alpine, 5 alertes BusyBox dont 2 élevées (CVE-2026-124747 et CVE-2026-38754). La sonde utilise une adresse HTTP locale fixe. Le conteneur tourne sans privilèges, sans secret et en lecture seule, sauf fichiers temporaires.
+
+Nginx transmet les lectures du registre à Java. Les ports Java locaux restent accessibles pour les cinq opérations. Avant remise, reconstruire sans cache, relancer `trivy image --scanners vuln banque-web:local` et contrôler les correctifs Alpine.
+
 ## Lecture du ticket #9
 
 Le 19 décembre 2026 sur Mac ARM64, les deux modules [Flyway 12.11.0](https://github.com/flyway/flyway/releases/tag/flyway-12.11.0) suivent la version gérée par Spring Boot. Aucun avis GitHub trouvé pour ces versions. Trivy 0.77.0 ne signale rien sur les 70 entrées de l’arbre Maven converti en CycloneDX. Les six alertes système de l’image Java du #7 persistent.

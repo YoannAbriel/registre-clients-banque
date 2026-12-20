@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 project="test-profils-$(openssl rand -hex 8)"
 tmp=$(mktemp -d)
-export BANQUE_PORT=0
+export BANQUE_PORT=0 BANQUE_WEB_PORT=0 BANQUE_WEB_IMAGE="$project:web"
 export BANQUE_IMAGE="$project:local" BANQUE_PROJECT="$project"
 cp banque compose*.yaml "$tmp/"
 cp -R postgres "$tmp/"
@@ -26,6 +26,9 @@ cleanup() {
   if docker image inspect "$BANQUE_IMAGE" >/dev/null 2>&1; then
     docker image rm "$BANQUE_IMAGE" >/dev/null || failed=1
   fi
+  if docker image inspect "$BANQUE_WEB_IMAGE" >/dev/null 2>&1; then
+    docker image rm "$BANQUE_WEB_IMAGE" >/dev/null || failed=1
+  fi
   rm -rf "$tmp"
   if [ "$failed" -ne 0 ]; then exit 1; fi
 }
@@ -41,7 +44,9 @@ check_data() {
 }
 
 # Le même binaire sert aux deux profils, y compris pour les insertions de test.
-docker build -t "$BANQUE_IMAGE" backend
+./banque build
+cp -R tests/web "$tmp/web"
+npm ci --prefix "$tmp/web" --ignore-scripts --no-fund
 
 # Même un ancien lanceur qui imposerait banque-dev ne peut pas cibler la démo.
 export REAL_DOCKER
@@ -53,7 +58,8 @@ case " $* " in
   " compose "*" -p $BANQUE_PROJECT-dev "*|" compose "*" -p $BANQUE_PROJECT-recette "*|\
   " volume inspect "*" $BANQUE_PROJECT-dev_pgdata "|\
   " volume inspect "*" $BANQUE_PROJECT-recette_pgdata "|\
-  " run "*" $BANQUE_IMAGE "*|" image inspect $BANQUE_IMAGE "|" image rm $BANQUE_IMAGE ") ;;
+  " run "*" $BANQUE_IMAGE "*|" image inspect $BANQUE_IMAGE "|" image rm $BANQUE_IMAGE "|\
+  " image inspect $BANQUE_WEB_IMAGE "|" image rm $BANQUE_WEB_IMAGE ") ;;
   *) echo "Projet Docker de test obligatoire" >&2; exit 1 ;;
 esac
 exec "$REAL_DOCKER" "$@"
@@ -83,7 +89,7 @@ for profile in dev recette; do
 done
 
 port() {
-  address=$(compose "$1" port api 8080)
+  address=$(compose "$1" port "${2:-api}" 8080)
   case "$address" in
     127.0.0.1:*) echo "${address##*:}" ;;
     *) echo "Port local absent ou exposé au réseau" >&2; exit 1 ;;
@@ -93,6 +99,9 @@ port() {
 dev_port=$(port dev)
 recette_port=$(port recette)
 python3 tests/lecture.py "$dev_port" "$recette_port"
+dev_web="http://127.0.0.1:$(port dev web)"
+recette_web="http://127.0.0.1:$(port recette web)"
+node "$tmp/web/registre.mjs" "$dev_web" "$recette_web"
 python3 -B tests/creation.py "$dev_port" "$recette_port"
 sql recette "INSERT INTO registre.client (nom, prenom, email, date_naissance)
     VALUES ('Test', 'Alex', 'ancienne@example.org', CURRENT_DATE - INTERVAL '19 years')"

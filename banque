@@ -87,6 +87,18 @@ def compose(*args, source="/dev/null", **options):
                           check=True, **options)
 
 
+def start_web():
+    try:
+        compose("up", "-d", "--no-build", "--no-deps", "--wait", "--wait-timeout", "60",
+                "web", source=env_file)
+        address = compose("port", "web", "8080", source=env_file,
+                          capture_output=True, text=True).stdout.strip()
+    except subprocess.CalledProcessError:
+        fail(f"Interface indisponible. Vérifier le port web et l’image (./banque build-web), "
+             f"puis relancer ./banque {profile} web.")
+    print(f"Registre {profile} · http://{address}/")
+
+
 def start(*, recreate=True):
     read_env()
     # Recréer aussi les montages si le fichier a été modifié hors du lanceur.
@@ -102,6 +114,7 @@ def start(*, recreate=True):
     except subprocess.CalledProcessError:
         fail(f"Démarrage impossible. Vérifier Docker, l’image (./banque build) et {env_file}. "
              f"Accès perdus ? ./banque {profile} reset")
+    start_web()
 
 
 def change_passwords():
@@ -149,16 +162,22 @@ keys = ("POSTGRES_PASSWORD", "APP_PASSWORD")
 for key in keys:
     os.environ.pop(key, None)
 image = os.environ.setdefault("BANQUE_IMAGE", "banque-clients:local")
-if sys.argv[1:] == ["build"]:
-    os.execvp("docker", ["docker", "build", "-t", image, "backend"])
+web_image = os.environ.setdefault("BANQUE_WEB_IMAGE", "banque-web:local")
+if sys.argv[1:] in (["build"], ["build-web"]):
+    if sys.argv[1] == "build":
+        result = subprocess.run(["docker", "build", "-t", image, "backend"])
+        if result.returncode:
+            sys.exit(result.returncode)
+    os.execvp("docker", ["docker", "build", "-t", web_image, "frontend"])
 if (len(sys.argv) != 3 or sys.argv[1] not in ("dev", "recette") or
-        sys.argv[2] not in ("init", "up", "status", "logs", "down", "rotate", "reset")):
-    fail("Usage : ./banque build ou ./banque {dev|recette} {init|up|status|logs|down|rotate|reset}")
+        sys.argv[2] not in ("init", "up", "web", "status", "logs", "down", "rotate", "reset")):
+    fail("Usage : ./banque {build|build-web} ou ./banque {dev|recette} {init|up|web|status|logs|down|rotate|reset}")
 profile, action = sys.argv[1:]
 project = os.environ.get("BANQUE_PROJECT", "banque") + "-" + profile
 env_file = Path(f".env.{profile}")
 os.environ["BANQUE_ENV"] = profile
 os.environ.setdefault("BANQUE_PORT", "8080" if profile == "dev" else "8081")
+os.environ.setdefault("BANQUE_WEB_PORT", "4200" if profile == "dev" else "4201")
 try:
     with open(__file__, "rb") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -166,6 +185,9 @@ try:
             init()
         elif action == "up":
             start()
+        elif action == "web":
+            read_env()
+            start_web()
         elif action in ("rotate", "reset"):
             change_passwords()
         elif action == "logs":

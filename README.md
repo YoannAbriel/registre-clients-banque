@@ -2,7 +2,7 @@
 
 Gérer les fiches d’une banque et suivre chaque requête d’Angular jusqu’à PostgreSQL.
 
-**État actuel** — Les cinq opérations fonctionnent dans Spring Boot. Angular viendra ensuite. Les maquettes restent indépendantes.
+**État actuel** — Angular affiche la liste et ouvre une fiche. Spring Boot gère déjà les cinq opérations. Le volet technique reste une maquette.
 
 ## Démarrer
 
@@ -14,7 +14,7 @@ Sur macOS ou Linux avec Python 3.11+, Docker Compose (testé avec 2.40.3) et Bui
 ./banque build
 ```
 
-Lancer un environnement ou les deux. Chaque profil utilise la même image Java, son propre conteneur PostgreSQL, son réseau et son volume.
+Lancer un environnement ou les deux. Chaque profil a ses trois conteneurs (web, Java et PostgreSQL), son réseau et son volume.
 
 ```sh
 ./banque dev up
@@ -23,9 +23,19 @@ Lancer un environnement ou les deux. Chaque profil utilise la même image Java, 
 ./banque recette logs
 ```
 
-Les journaux doivent indiquer `clients_dev` et `clients_recette`. Seul le serveur web est accessible depuis la machine. Utiliser des données fictives.
+Les journaux doivent indiquer `clients_dev` et `clients_recette`. Les ports web et Java sont réservés à la machine locale. Utiliser des données fictives.
 
 `./banque dev status` affiche les services. `./banque dev down` les arrête en conservant le volume. Remplacer `dev` par `recette` pour l’autre environnement. Relancer `./banque build` après un changement Java.
+
+Pour mettre à jour uniquement l’interface, exécuter `./banque build-web` puis `./banque dev web` sur un profil lancé.
+
+## Essayer Angular
+
+1. Ouvrir [Développement](http://127.0.0.1:4200/) et cliquer sur chacune des deux Lina Morel. Comparer les e-mails et dates de naissance.
+2. Appuyer sur Échap pour revenir au nom choisi. Sous 768 pixels de large, la fiche occupe tout l’écran.
+3. Ouvrir [Recette](http://127.0.0.1:4201/). La liste est vide au premier démarrage.
+
+[Comment les composants communiquent](docs/choix-techniques.md#ouvrir-une-fiche-dans-angular)
 
 ## Lire les fiches
 
@@ -84,12 +94,14 @@ Ces commandes remplacent les accès dans PostgreSQL et dans le fichier, puis rel
 
 ## Vérifier
 
-- `./tests/profiles.sh` teste sur des bases jetables la lecture, les erreurs, les profils, la rotation des accès et la reprise après panne.
+Pour les tests dans Chrome, installer Google Chrome, Node.js 22 ou 24 et npm. Le script installe Playwright dans un dossier temporaire.
+
+- `./tests/profiles.sh` teste sur des bases jetables l’interface Angular, les cinq opérations, les erreurs, les profils, la rotation des accès et la reprise après panne.
 - `./tests/verify.sh` lance la suite de GitHub Actions avec Git, OpenSSL, ShellCheck et Gitleaks 8. Voir les [règles de publication](AGENTS.md#contrôle-git-obligatoire).
 
 ![Refus d’une création avant l’accès à PostgreSQL](docs/apercu-coulisses.png)
 
-## Essayer la démo
+## Explorer la maquette des coulisses
 
 Après avoir téléchargé le dépôt, ouvrir [coulisses.html](docs/coulisses.html) dans un navigateur. Cliquer sur **Voir les coulisses**, puis choisir **Âge insuffisant**. Le trajet s’arrête avant la base.
 
