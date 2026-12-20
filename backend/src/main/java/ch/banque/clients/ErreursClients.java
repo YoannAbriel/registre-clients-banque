@@ -71,7 +71,7 @@ class ErreursClients {
 
     @ExceptionHandler({DataAccessResourceFailureException.class, TransientDataAccessResourceException.class})
     ProblemDetail indisponible() {
-        return erreur(HttpStatus.SERVICE_UNAVAILABLE, "Base indisponible", "Réessayez dans quelques instants.");
+        return erreur(HttpStatus.SERVICE_UNAVAILABLE, "Base indisponible", "Vérifiez les données avant tout nouvel envoi.");
     }
 
     @ExceptionHandler(DataAccessException.class)

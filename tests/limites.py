@@ -3,6 +3,7 @@ import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
+from time import monotonic
 
 from creation import creer
 from lecture import get
@@ -22,27 +23,32 @@ def envoyer(port, methode, taille, morceaux, cible="", version=None):
         contenu = [corps[:100], corps[100:]] if morceaux else corps
         connexion.request(methode, "/api/clients" + cible, contenu, entetes, encode_chunked=morceaux)
         reponse = connexion.getresponse()
-        return reponse.status, reponse.read()
+        via_spring = "spring;" in reponse.getheader("Server-Timing", "")
+        return reponse.status, reponse.read(), via_spring
     finally:
         connexion.close()
 
 
 def tailles(api, web):
+    assert api != web
     initial = get(api)
     for port in (api, web):
         for morceaux in (False, True):
-            code, erreur = envoyer(port, "POST", 16385, morceaux)
+            code, erreur, via_spring = envoyer(port, "POST", 16385, morceaux)
             assert code == 413, (port, morceaux, code)
+            # Le proxy doit refuser avant Java.
+            assert via_spring == (port == api)
             if port == api:
                 assert json.loads(erreur)["status"] == 413
             assert get(api) == initial
-            code, reponse = envoyer(port, "POST", 16384, morceaux)
+            code, reponse, _ = envoyer(port, "POST", 16384, morceaux)
             assert code == 201
             identifiant = json.loads(reponse)["id"]
             avant = ouvrir(api, identifiant)
-            code, _ = envoyer(port, "PUT", 16385, morceaux, "/" + identifiant, avant[1])
+            code, _, via_spring = envoyer(port, "PUT", 16385, morceaux, "/" + identifiant, avant[1])
             assert code == 413 and ouvrir(api, identifiant) == avant
-            code, _ = envoyer(port, "PUT", 16384, morceaux, "/" + identifiant, avant[1])
+            assert via_spring == (port == api)
+            code, _, _ = envoyer(port, "PUT", 16384, morceaux, "/" + identifiant, avant[1])
             assert code == 200
             _, version = ouvrir(api, identifiant)
             assert appel(api, "DELETE", identifiant, version)[0] == 204
@@ -65,8 +71,18 @@ def attente(port):
     print("OK — les trois écritures bloquées ont été annulées avant le délai du serveur web.")
 
 
+def suspension(port):
+    depart = monotonic()
+    code, _, erreur = creer(port, fiche)
+    assert monotonic() - depart < 10 and code == 503
+    assert "annulationConfirmee" not in erreur and "Vérifiez" in erreur["detail"]
+    print("OK — base suspendue, résultat incertain et vérification demandée.")
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "attente":
         attente(sys.argv[2])
+    elif sys.argv[1] == "suspension":
+        suspension(sys.argv[2])
     else:
         tailles(*sys.argv[1:])

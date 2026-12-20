@@ -310,4 +310,6 @@ flowchart LR
 
 **Essai** — Un verrou de 12 s a bloqué une création, une modification et une suppression. PostgreSQL a annulé les trois demandes. Les fiches sont restées intactes.
 
+**Coupure de connexion** — Si toute la base est suspendue, le pilote cesse d’attendre après 4 s sans réponse. La fiche peut apparaître à la reprise. Une déconnexion ne confirme donc aucune annulation.
+
 **À dire** — « Si je perds la réponse, je garde la saisie. Une liste encore vide ne prouve pas que la création a échoué. Je ne propose un nouvel envoi immédiat que si la base confirme l’annulation. »

@@ -19,6 +19,7 @@ compose() {
 
 cleanup() {
   failed=0
+  if [ "${suspendue:-0}" = 1 ]; then compose dev unpause db || failed=1; fi
   for profile in dev recette; do
     BANQUE_ENV="$profile" docker compose --env-file /dev/null -p "$project-$profile" \
       -f "$tmp/compose.yaml" -f "$tmp/compose.profils.yaml" down -v || failed=1
@@ -232,6 +233,15 @@ correction=$!
 attendre_verrou "granted AND mode = 'RowExclusiveLock'"
 python3 -B tests/modification.py suppression "$(port dev)"
 wait "$correction"
+
+# Sans réponse du serveur, le pilote doit aussi limiter l’attente sur un canal ouvert.
+dev_web_port=$(port dev web)
+curl -fsS "http://127.0.0.1:$dev_web_port/api/clients" >/dev/null
+suspendue=1
+compose dev pause db
+python3 -B tests/limites.py suspension "$dev_web_port"
+compose dev unpause db
+suspendue=0
 
 # Une suppression volontaire ne doit pas être annulée par le prochain démarrage.
 sql dev "DELETE FROM registre.client"
