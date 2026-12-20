@@ -106,11 +106,11 @@ flowchart LR
 
 **Test du serveur pour le #15** — Sur la même fiche, l’ancien onglet reçoit un refus (412). Après relecture, la suppression réussit (204, réponse vide). L’homonyme reste dans la liste.
 
-| À décider pour la démo | Avantage | Alternative et compromis |
+| Interface prévue au #15 | Avantage | Alternative et compromis |
 | --- | --- | --- |
-| Placer « Supprimer » en bas de la fiche | L’action reste visible, à distance de « Modifier ». | Un menu la rend plus discrète et ajoute un clic. |
-| Comparer la saisie et la version récente | On voit les écarts avant de réessayer. | Recharger après confirmation est plus simple mais perd la saisie. |
-| Garder le résultat et le volet technique à l’écran | On peut expliquer le dernier appel à son rythme. | Revenir directement à la liste est plus rapide mais peut remplacer la mesure par celle du chargement. |
+| Proposition de placement de « Supprimer » en bas | L’action reste visible, à distance de « Modifier ». | Un menu la rend plus discrète et ajoute un clic. |
+| Comparer côte à côte les seuls champs différents | On garde la saisie et on voit ce qui a changé avant de réessayer. | Recharger après confirmation est plus simple mais perd la saisie. |
+| Garder le résultat et « Sous le capot » jusqu’au clic | On peut expliquer le dernier appel à son rythme. | Revenir directement à la liste est plus rapide mais peut remplacer la mesure par celle du chargement. |
 
 **À dire** — « L’identifiant me dit quelle fiche je modifie. La version me dit si elle a changé depuis que je l’ai ouverte. La base vérifie les deux au moment d’écrire. »
 
