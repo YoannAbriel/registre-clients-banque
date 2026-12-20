@@ -232,6 +232,29 @@ flowchart TD
 
 **À montrer** — [Comparer dev et recette](../README.md#lire-les-fiches). Une liste vide donne `200` avec `[]`. Une fiche absente donne `404`. Une base indisponible donne `503`, car le serveur ne peut pas savoir si la fiche existe.
 
+## Démarrer depuis un clone neuf
+
+```mermaid
+flowchart LR
+    A[Cloner main] --> B[Générer les accès locaux]
+    B --> C[Construire les images]
+    C --> D[Lancer dev et recette]
+    D --> E[Créer une fiche par profil]
+    E --> F[Arrêter puis relancer]
+    F --> G[Comparer les listes et les identifiants]
+```
+
+| Options du #20 | Avantage | Limite |
+| --- | --- | --- |
+| Un bloc de cinq commandes | Chaque étape est visible. | Distinguer la première installation des relances. |
+| Une commande unique | Moins de saisie. | Le lanceur doit gérer les installations partielles. |
+| Ports fixes | Les liens du guide restent valables. | Détecter les conflits avant de toucher aux services. |
+| Copie isolée et ports libres | Deux copies peuvent cohabiter. | Lire les adresses au lancement. |
+
+**Vérifié sur Mac** — Sur une copie isolée et des ports libres, cinq exemples en dev, aucun en recette. Après un ajout dans chaque profil puis `down` et `up`, les six fiches de dev et celle de recette ont conservé leurs identifiants.
+
+**À dire** — « Je repars des fichiers publiés, je génère les accès sur place et je vérifie que chaque base retrouve ses propres fiches après redémarrage. »
+
 ## Pourquoi PostgreSQL ?
 
 Yoann connaît déjà ce moteur. Avec Docker, on peut tester les mêmes requêtes en développement, en recette et sur une base temporaire. En contrepartie, il faut démarrer un service supplémentaire et gérer ses volumes.
