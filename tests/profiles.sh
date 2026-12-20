@@ -44,9 +44,9 @@ check_data() {
 }
 
 # Le même binaire sert aux deux profils, y compris pour les insertions de test.
-./banque build
+./banque build --check-ports
 cp -R tests/web "$tmp/web"
-npm ci --prefix "$tmp/web" --ignore-scripts --no-fund
+(cd "$tmp/web" && npm ci --ignore-scripts --no-fund)
 
 # Même un ancien lanceur qui imposerait banque-dev ne peut pas cibler la démo.
 export REAL_DOCKER
@@ -95,6 +95,9 @@ port() {
     *) echo "Port local absent ou exposé au réseau" >&2; exit 1 ;;
   esac
 }
+
+# La même copie peut relancer son interface sur le port déjà publié.
+BANQUE_WEB_PORT=$(port dev web) "$tmp/banque" dev web
 
 dev_port=$(port dev)
 recette_port=$(port recette)

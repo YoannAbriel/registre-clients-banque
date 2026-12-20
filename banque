@@ -2,10 +2,12 @@
 """Pilotage local de deux projets Docker Compose indépendants."""
 from contextlib import contextmanager
 import fcntl
+import json
 import os
 from pathlib import Path
 import re
 import secrets
+import socket
 import subprocess
 import sys
 import tempfile
@@ -81,10 +83,74 @@ def init():
         os.link(path, env_file)
 
 
-def compose(*args, source="/dev/null", **options):
+def project_name(target):
+    return os.environ.get("BANQUE_PROJECT", "banque") + "-" + target
+
+
+def compose(*args, source="/dev/null", target=None, **options):
+    target = target or profile
     return subprocess.run(["docker", "compose", "--env-file", str(source),
-                           "-p", project, "-f", "compose.yaml", "-f", "compose.profils.yaml", *args],
-                          check=True, **options)
+                           "-p", project_name(target), "-f", "compose.yaml", "-f", "compose.profils.yaml", *args],
+                          env=dict(os.environ, BANQUE_ENV=target), check=True, **options)
+
+
+def existing_ports(target):
+    # Lire uniquement le dossier de la copie et les ports publiés par ses services.
+    template = ('{"dir":{{json (.Label "com.docker.compose.project.working_dir")}},'
+                '"service":{{json .Service}},"state":{{json .State}},"ports":{{json .Publishers}}}')
+    try:
+        result = compose("ps", "--all", "--format", template, target=target,
+                         capture_output=True, text=True)
+        owned = set()
+        for line in result.stdout.splitlines():
+            item = json.loads(line)
+            if not item["dir"] or Path(item["dir"]).resolve() != Path.cwd():
+                fail(f"{project_name(target)} appartient à une autre copie. "
+                     "Utiliser son dossier ou choisir un BANQUE_PROJECT distinct (voir README).")
+            if item["state"] == "running":
+                for port in item["ports"] or []:
+                    if port["URL"] == "127.0.0.1" and port["TargetPort"] == 8080:
+                        owned.add((item["service"], port["PublishedPort"]))
+        return owned
+    except (OSError, subprocess.CalledProcessError, ValueError, KeyError, TypeError):
+        fail(f"Impossible de vérifier {target}. Vérifier Docker et Docker Compose (voir README).")
+
+
+def ports_for(target):
+    return {"BANQUE_PORT": "8080" if target == "dev" else "8081",
+            "BANQUE_WEB_PORT": "4200" if target == "dev" else "4201"}
+
+
+def check_ports(*targets, web_only=False):
+    requested = set()
+    for target in targets:
+        ports = {}
+        for key, default in ports_for(target).items():
+            service = "api" if key == "BANQUE_PORT" else "web"
+            if web_only and service == "api":
+                continue
+            raw = os.environ.get(key, default)
+            if not re.fullmatch(r"0|[1-9][0-9]{0,4}", raw) or int(raw) > 65535:
+                fail(f"{key} invalide. Choisir un port de 1 à 65535 ou 0 pour un port libre.")
+            port = int(raw)
+            if port == 0:
+                continue
+            if port in requested:
+                fail(f"Port {port} demandé deux fois. Choisir des ports distincts pour {key}.")
+            requested.add(port)
+            ports[service] = (key, port)
+        owned = existing_ports(target)
+        for service, (key, port) in ports.items():
+            if (service, port) in owned:
+                continue
+            try:
+                with socket.socket() as probe:
+                    probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                    probe.bind(("127.0.0.1", port))
+                    probe.listen()
+            except OSError:
+                fail(f"Port {port} indisponible pour {target} ({service}). "
+                     f"Libérer ce port ou définir {key} sur un port libre (voir README).")
 
 
 def start_web():
@@ -100,7 +166,6 @@ def start_web():
 
 
 def start(*, recreate=True):
-    read_env()
     # Recréer aussi les montages si le fichier a été modifié hors du lanceur.
     try:
         flags = ["--force-recreate"] if recreate else []
@@ -118,8 +183,6 @@ def start(*, recreate=True):
 
 
 def change_passwords():
-    if action == "rotate":
-        read_env()
     if env_file.is_symlink() or (env_file.exists() and not env_file.is_file()):
         fail("Fichier ordinaire requis.")
     volume = f"{project}_pgdata"
@@ -163,7 +226,9 @@ for key in keys:
     os.environ.pop(key, None)
 image = os.environ.setdefault("BANQUE_IMAGE", "banque-clients:local")
 web_image = os.environ.setdefault("BANQUE_WEB_IMAGE", "banque-web:local")
-if sys.argv[1:] in (["build"], ["build-web"]):
+if sys.argv[1:] == ["build", "--check-ports"]:
+    check_ports("dev", "recette")
+if sys.argv[1:] in (["build"], ["build", "--check-ports"], ["build-web"]):
     if sys.argv[1] == "build":
         result = subprocess.run(["docker", "build", "-t", image, "backend"])
         if result.returncode:
@@ -171,28 +236,32 @@ if sys.argv[1:] in (["build"], ["build-web"]):
     os.execvp("docker", ["docker", "build", "-t", web_image, "frontend"])
 if (len(sys.argv) != 3 or sys.argv[1] not in ("dev", "recette") or
         sys.argv[2] not in ("init", "up", "web", "status", "logs", "down", "rotate", "reset")):
-    fail("Usage : ./banque {build|build-web} ou ./banque {dev|recette} {init|up|web|status|logs|down|rotate|reset}")
+    fail("Usage : ./banque {build [--check-ports]|build-web} ou ./banque {dev|recette} {init|up|web|status|logs|down|rotate|reset}")
 profile, action = sys.argv[1:]
-project = os.environ.get("BANQUE_PROJECT", "banque") + "-" + profile
+project = project_name(profile)
 env_file = Path(f".env.{profile}")
-os.environ["BANQUE_ENV"] = profile
-os.environ.setdefault("BANQUE_PORT", "8080" if profile == "dev" else "8081")
-os.environ.setdefault("BANQUE_WEB_PORT", "4200" if profile == "dev" else "4201")
+for key, default in ports_for(profile).items():
+    os.environ.setdefault(key, default)
 try:
     with open(__file__, "rb") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if action == "init":
             init()
-        elif action == "up":
-            start()
-        elif action == "web":
-            read_env()
-            start_web()
-        elif action in ("rotate", "reset"):
-            change_passwords()
+        elif action in ("up", "web", "rotate", "reset"):
+            if action != "reset":
+                read_env()
+            check_ports(profile, web_only=action == "web")
+            if action == "up":
+                start()
+            elif action == "web":
+                start_web()
+            else:
+                change_passwords()
         elif action == "logs":
             compose("logs", "api")
         else:
+            if action == "down":
+                existing_ports(profile)
             compose("ps" if action == "status" else "down")
 except BlockingIOError:
     fail("Une commande est déjà en cours.")

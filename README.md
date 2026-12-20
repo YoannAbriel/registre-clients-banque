@@ -6,38 +6,50 @@ Gérer les fiches d’une banque et suivre chaque requête d’Angular jusqu’�
 
 ## Démarrer
 
-Sur macOS ou Linux avec Python 3.11+, Docker Compose (testé avec 2.40.3) et BuildKit. Depuis la racine du dépôt, préparer les accès une seule fois et construire l’application.
+Sur macOS ou Linux, prévoir Python 3.11+, Docker démarré avec Compose et BuildKit, et une connexion internet pour la première compilation. Testé avec Compose 2.40.3. Java et Angular sont compilés dans Docker.
+
+Depuis la racine d’un **clone neuf**, copier ce bloc. La première commande vérifie les quatre ports avant de construire les images. Chaque commande attend la réussite de la précédente.
 
 ```sh
-./banque dev init
-./banque recette init
-./banque build
-```
-
-Lancer un environnement ou les deux. Chaque profil a ses trois conteneurs (web, Java et PostgreSQL), son réseau et son volume.
-
-```sh
-./banque dev up
+./banque build --check-ports &&
+./banque dev init &&
+./banque recette init &&
+./banque dev up &&
 ./banque recette up
-./banque dev logs
-./banque recette logs
 ```
 
-Les journaux doivent indiquer `clients_dev` et `clients_recette`. Les ports web et Java sont réservés à la machine locale. Utiliser des données fictives.
+| Profil | Interface | API | Première ouverture |
+| --- | --- | --- | --- |
+| Dev | [4200](http://127.0.0.1:4200/) | [8080](http://127.0.0.1:8080/api/clients) | Cinq exemples |
+| Recette | [4201](http://127.0.0.1:4201/) | [8081](http://127.0.0.1:8081/api/clients) | Liste vide |
 
-`./banque dev status` affiche les services. `./banque dev down` les arrête en conservant le volume. Remplacer `dev` par `recette` pour l’autre environnement. Relancer `./banque build` après un changement Java.
+Accès local sans authentification. Utiliser uniquement des données fictives. Chaque profil possède son réseau, ses trois conteneurs et son volume PostgreSQL.
 
-Pour mettre à jour uniquement l’interface, exécuter `./banque build-web` puis `./banque dev web` sur un profil lancé.
+## Essai en deux minutes
+
+1. En dev, ouvrir les deux Lina Morel. Leurs e-mails diffèrent.
+2. En recette, ouvrir **Ajouter un client** puis **Sous le capot**. Saisir Camille Aubert, `camille.test@example.org`, née le 01.05.2015. Enregistrer. Le serveur refuse la création et PostgreSQL indique « Non sollicitée ».
+3. Corriger la date en 01.05.1994 et enregistrer. Cliquer sur **Voir la liste**. Camille apparaît en recette. En dev, **Actualiser** conserve les cinq exemples.
+4. Pour vérifier la persistance, lancer `./banque recette down && ./banque recette up`. Recharger la page de recette et retrouver Camille.
+
+## Relancer ou dépanner
+
+- **Accès déjà créés** — Conserver les fichiers `.env.dev` et `.env.recette`. Reprendre à la première étape manquante. Pour relancer, utiliser seulement `./banque dev up` ou `./banque recette up`.
+- **Port occupé** — Libérer le port indiqué ou choisir d’autres ports. Par exemple, après `./banque build` et l’initialisation des accès, lancer `BANQUE_PORT=8180 BANQUE_WEB_PORT=4300 ./banque dev up`. Réutiliser les mêmes valeurs aux relances. Le contrôle ne réserve pas les ports.
+- **Seconde copie** — Avant le premier bloc, dans un nouveau terminal, choisir un nom inédit avec `export BANQUE_PROJECT=essai2 BANQUE_IMAGE=essai2:api BANQUE_WEB_IMAGE=essai2:web BANQUE_PORT=0 BANQUE_WEB_PORT=0`. Garder ces variables pour cette copie. Docker attribue des ports libres. Suivre les adresses affichées au lancement, qui peuvent changer après un arrêt. Même après `down`, garder un nom distinct pour éviter de réutiliser le volume d’une autre copie.
+- **Diagnostic** — `./banque dev status` affiche les services et ports. `./banque dev logs` doit indiquer `clients_dev`. Remplacer `dev` par `recette` pour vérifier `clients_recette`.
+- **Arrêt** — `./banque dev down && ./banque recette down` conserve les volumes.
+- **Après modification** — Reconstruire avec `./banque build` puis relancer le profil. Pour l’interface seule, utiliser `./banque build-web && ./banque dev web` sur un profil lancé.
+
+Les [tests complets](#vérifier) sont facultatifs pour la démo.
 
 ## Essayer Angular
 
-1. Ouvrir [Développement](http://127.0.0.1:4200/) et cliquer sur chacune des deux Lina Morel. Comparer les e-mails et dates de naissance.
-2. Appuyer sur Échap pour revenir au nom choisi. Sous 768 pixels de large, la fiche occupe tout l’écran.
-3. Ouvrir [Recette](http://127.0.0.1:4201/). La liste est vide au premier démarrage.
-4. Cliquer sur **Ajouter un client** et ouvrir **Sous le capot**. Essayer Camille Aubert, `camille.test@example.org`, née le 01.05.2015. Avec le minimum par défaut, la demande s’arrête à Spring Boot. PostgreSQL peut être « Disponible » et « Non sollicitée ». Cliquer sur **Vérifier maintenant** contrôle les services sans renvoyer la fiche.
-5. Corriger la date en 01.05.1994. Après confirmation, **Rejouer le trajet** anime les étapes sans réécrire la fiche. **Voir la liste** relit le registre trié sans recharger la page.
-6. Ouvrir la même fiche dans deux onglets. Modifier son e-mail dans le premier puis son prénom dans le second. Au refus, **Comparer les versions**, choisir les valeurs, **Reprendre la correction** et enregistrer. **Voir la fiche** actualise aussi la liste.
-7. Cliquer sur **Supprimer** et vérifier le nom et l’e-mail. Annuler ou confirmer la suppression définitive. Si la fiche a changé, il faut la relire et confirmer à nouveau.
+Après l’essai de deux minutes, continuer avec la fiche de Camille en recette.
+
+1. Dans **Sous le capot**, **Rejouer le trajet** anime le dernier appel sans renvoyer la demande. **Vérifier maintenant** teste les services indépendamment de cette action.
+2. Ouvrir Camille dans deux onglets. Modifier son e-mail dans le premier puis son prénom dans le second. Au refus, **Comparer les versions**, choisir les valeurs, **Reprendre la correction** et enregistrer. **Voir la fiche** actualise aussi la liste.
+3. Cliquer sur **Supprimer** et vérifier le nom et l’e-mail. Annuler ou confirmer la suppression définitive. Une modification concurrente impose une relecture et une nouvelle confirmation.
 
 **P99 navigateur** — Dans « Sous le capot », cliquer sur **Lancer 100 lectures**. La série lit la liste sans modifier les fiches ni remplacer le dernier trajet. Elle s’arrête à la première erreur, au clic sur **Arrêter** ou à la fermeture du volet. Le p99 est la 99ᵉ durée triée des 100 dernières réponses. Recharger la page efface les mesures et la lecture initiale relance le compteur.
 
@@ -66,8 +78,6 @@ curl -i http://127.0.0.1:8080/api/clients \
 La réponse `201` fournit la fiche et son adresse dans `Location`. Répéter avec une autre casse donne `409`. Une saisie incorrecte donne `400` et précise le champ si possible. Le serveur attribue l’identifiant. La démo accepte les adresses usuelles en caractères ASCII avec un domaine contenant un point.
 
 Par défaut, le minimum est de 18 ans. Pour tester à 21 ans, lancer `BANQUE_AGE_MINIMUM=21 ./banque dev up`. Repasser à 18 avec `./banque dev up` sans cette variable. Le réglage vaut pour le lancement courant. Le jour est celui de Zurich. Pour une naissance le 29 février, le seuil est atteint le 1er mars hors année bissextile.
-
-`./tests/verify.sh` lance les tests unitaires lors de la compilation et les essais HTTP sur deux bases temporaires. Ne jamais utiliser de données réelles.
 
 ## Modifier et supprimer une fiche
 
@@ -102,10 +112,10 @@ Ces commandes remplacent les accès dans PostgreSQL et dans le fichier, puis rel
 
 ## Vérifier
 
-Pour les tests dans Chrome, installer Google Chrome, Node.js 22 ou 24 et npm. Le script installe Playwright dans un dossier temporaire.
+Pour la suite complète, installer Google Chrome, Node.js 22 ou 24, npm, Git, OpenSSL, curl, ShellCheck et Gitleaks 8. Depuis la racine, lancer `./tests/verify.sh`. Le script installe Playwright dans un dossier temporaire et utilise des bases jetables.
 
 - `./tests/profiles.sh` teste sur des bases jetables l’interface Angular, les cinq opérations, les erreurs, les profils, la rotation des accès et la reprise après panne.
-- `./tests/verify.sh` lance la suite de GitHub Actions avec Git, OpenSSL, ShellCheck et Gitleaks 8. Voir les [règles de publication](AGENTS.md#contrôle-git-obligatoire).
+- `./tests/verify.sh` ajoute les contrôles des scripts et des [règles de publication](AGENTS.md#contrôle-git-obligatoire).
 
 ![Refus d’une création avant l’accès à PostgreSQL](docs/apercu-coulisses.png)
 
