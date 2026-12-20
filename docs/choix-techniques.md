@@ -32,6 +32,30 @@ flowchart LR
 
 **À dire** — « La liste indique quelle personne j’ai choisie. La page demande sa fiche à Spring Boot, puis transmet la réponse au composant qui l’affiche. »
 
+## Ajouter sans recharger la page
+
+Parcours proposé pour le #14. La page bloque un deuxième envoi pendant l’attente.
+
+```mermaid
+flowchart LR
+    F[Formulaire] -->|Quatre champs| P[Page Angular]
+    P -->|POST via Nginx| S[Spring Boot]
+    S -->|201 · Créé| L[Relire la liste triée]
+    S -->|400 ou 409 · Refus| C[Garder la saisie et cibler le champ]
+    P -->|Réponse perdue| V[Vérifier la liste avant tout nouvel envoi]
+```
+
+| Option | Avantage | Limite |
+| --- | --- | --- |
+| [Formulaire réactif](https://angular.dev/guide/forms) proposé | Le code suit les champs, les erreurs et les modifications. Facile à tester et à réutiliser au #15. | Plus de code au départ. |
+| Règles dans le HTML | Rapide pour quatre champs. | Les tests des corrections dépendent davantage de l’écran. |
+| Relire la liste après création | PostgreSQL garde la main sur le tri des noms accentués. | Un appel de plus. Si la lecture échoue, proposer de la relancer sans recréer le client. |
+| Insérer la réponse dans la liste locale | Affichage immédiat après confirmation. | Angular doit reproduire le tri du serveur. |
+
+**Vérifié côté serveur** — Deux envois simultanés avec la même adresse créent une seule fiche. Les tests sur bases temporaires passent aussi avec les seuils de 18 et 21 ans.
+
+**À dire** — « Le formulaire garde la saisie. La page envoie les quatre champs. Si le serveur refuse l’adresse, je peux la corriger sans tout retaper. »
+
 ## Modifier et supprimer
 
 ```mermaid
