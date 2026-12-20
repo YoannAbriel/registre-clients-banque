@@ -2,9 +2,9 @@ import { HttpClient, HttpErrorResponse, provideHttpClient } from '@angular/commo
 import { afterNextRender, Component, inject, Injector, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
-import { Ajout, EtatAjout } from './ajout';
+import { Edition, Operation, Retour } from './edition';
 import { Coulisses } from './coulisses';
-import { Client, ClientsApi, Saisie } from './clients';
+import { Client, ClientsApi, FicheLue } from './clients';
 import { Fiche } from './fiche';
 import { Liste } from './liste';
 
@@ -12,7 +12,7 @@ type Lecture<T> = { etat: 'attente' | 'panne' } | { etat: 'succes'; valeur: T };
 
 @Component({
   selector: 'app-registre',
-  imports: [Liste, Fiche, Ajout, Coulisses],
+  imports: [Liste, Fiche, Edition, Coulisses],
   templateUrl: './registre.html',
   host: { '(document:keydown.escape)': 'fermer()' },
 })
@@ -23,10 +23,9 @@ class Registre {
   private lectureFiche?: Subscription;
   readonly profil = signal('Environnement inconnu');
   readonly liste = signal<Lecture<Client[]>>({ etat: 'attente' });
-  readonly fiche = signal<Lecture<Client>>({ etat: 'attente' });
+  readonly fiche = signal<Lecture<FicheLue>>({ etat: 'attente' });
   readonly selection = signal<string | undefined>(undefined);
-  readonly ajout = signal<EtatAjout | null>(null);
-  private relire = false;
+  readonly operation = signal<Operation | null>(null);
   readonly avis = signal('');
   readonly vagues = Array.from(
     { length: 45 },
@@ -46,7 +45,7 @@ class Registre {
     this.actualiser();
   }
 
-  actualiser(disparue = false) {
+  actualiser(disparue = false, aOuvrir?: string) {
     this.lectureListe?.unsubscribe();
     this.lectureFiche?.unsubscribe();
     this.selection.set(undefined);
@@ -55,7 +54,10 @@ class Registre {
     this.lectureListe = this.api.lister().subscribe({
       next: (clients) => {
         this.liste.set({ etat: 'succes', valeur: clients });
-        if (disparue)
+        if (aOuvrir && clients.some((client) => client.id === aOuvrir)) {
+          this.ouvrir(aOuvrir);
+          this.cibler('fermer');
+        } else if (disparue || aOuvrir)
           this.avis.set('Cette fiche n’est plus disponible. La liste a été actualisée.');
       },
       error: () => this.liste.set({ etat: 'panne' }),
@@ -85,70 +87,24 @@ class Registre {
   ajouter() {
     this.lectureFiche?.unsubscribe();
     this.selection.set(undefined);
-    this.ajout.set({ type: 'saisie' });
+    this.operation.set({ type: 'ajout' });
   }
 
-  enregistrer(saisie: Saisie) {
-    const etat = this.ajout()?.type;
-    if (etat !== 'saisie' && etat !== 'refus') return;
-    this.ajout.set({ type: 'envoi' });
-    this.api.creer(saisie).subscribe({
-      next: (client) => {
-        this.relire = true;
-        this.ajout.set({ type: 'cree', client });
-      },
-      error: (e: HttpErrorResponse) => {
-        if (e.status === 400 || e.status === 409) {
-          this.ajout.set({
-            type: 'refus',
-            champ: e.error?.champ,
-            message: e.error?.detail ?? 'Vérifiez les champs de la fiche.',
-          });
-        } else if (e.status >= 400 && e.status < 500) {
-          this.ajout.set({
-            type: 'refus',
-            message: 'Envoi refusé. Vérifiez le format et la taille de la fiche.',
-          });
-        } else {
-          // Une réponse perdue peut cacher une insertion réussie.
-          this.relire = true;
-          this.ajout.set({ type: 'incertain', email: saisie.email });
-        }
-      },
-    });
-  }
-
-  verifier(email: string) {
-    if (this.ajout()?.type !== 'incertain') return;
-    this.ajout.set({ type: 'verification' });
-    this.api.lister().subscribe({
-      next: (clients) => {
-        const existe = clients.some((c) => c.email.toLowerCase() === email.toLowerCase());
-        this.ajout.set(
-          existe
-            ? {
-                type: 'refus',
-                champ: 'email',
-                message:
-                  'Une fiche utilise déjà cette adresse. Consultez la liste avant de continuer.',
-              }
-            : { type: 'refus', message: 'Adresse absente de la liste. Vous pouvez réessayer.' },
-        );
-      },
-      error: () => this.ajout.set({ type: 'incertain', email }),
-    });
-  }
-
-  quitterAjout() {
-    this.ajout.set(null);
-    // Garder le dernier POST visible dans les coulisses jusqu’à la fermeture de la carte.
-    if (this.relire) this.actualiser();
-    this.relire = false;
-    this.cibler('ajouter');
+  retour(resultat: Retour) {
+    const operation = this.operation();
+    this.operation.set(null);
+    // Préserver le dernier appel dans le volet jusqu’à la sortie de la carte.
+    if (resultat.actualiser) {
+      this.actualiser(false, resultat.ouvrir);
+      this.cibler('actualiser');
+    } else if (operation) {
+      const boutons = { ajout: 'ajouter', modification: 'modifier', suppression: 'supprimer' };
+      this.cibler(boutons[operation.type]);
+    }
   }
 
   fermer() {
-    if (this.ajout()) return;
+    if (this.operation()) return;
     const id = this.selection();
     if (!id) return;
     this.lectureFiche?.unsubscribe();

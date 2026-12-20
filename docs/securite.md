@@ -11,6 +11,12 @@
 - [ ] **Confidentialité.** Provoquer une erreur. Contrôler réponses, journaux et coulisses. Exclure données personnelles, corps des requêtes, secrets, SQL et traces Java.
 - [ ] **Dépendances.** Vérifier versions maintenues, pilote et bibliothèques indirectes avec `./mvnw dependency:tree`. Lancer `npm ci`, `npm audit` et [Trivy](https://trivy.dev/docs/latest/coverage/language/java/) sur l’archive Java et les images. En intégration continue, limiter les permissions et figer les actions tierces.
 
+## Modification et suppression du #15
+
+Nginx transmet `PUT` en JSON et `DELETE` sur une fiche identifiée. Spring Boot contrôle la version. Après une réponse perdue, la carte propose une lecture sans répéter l’écriture. La comparaison reste dans la carte, hors des mesures.
+
+Le 20 décembre 2026, aucun changement de dépendance. Les deux contrôles `npm audit` sont vierges. Trivy retrouve les 5 alertes de l’image web et les 6 de l’image Java décrites ci-dessous.
+
 ## Création et coulisses des tickets #14 et #17
 
 Le 20 décembre 2026 sur Mac ARM64, `npm audit` et Trivy ne signalent rien sur le verrouillage Angular avec Forms 22.3.4, Standard Schema 1.1.0 et Zod 4.6.7. Les images conservent 5 alertes côté web et 6 côté Java. Refaire les contrôles avant remise.

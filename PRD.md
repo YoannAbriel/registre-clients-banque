@@ -18,7 +18,7 @@
 | F06 | Corriger | Garder la saisie et cibler le champ en erreur. Si la réponse se perd, revérifier la liste avant de renvoyer. |
 | F07 | Voir les coulisses | Ouvrir et fermer le volet sans perdre la saisie ni la position de lecture. |
 
-La liste transmet l’identifiant à la page. Le formulaire lui transmet les champs. La page appelle le serveur et actualise la liste.
+La liste transmet l’identifiant à la page. La carte envoie les quatre champs au serveur puis indique à la page quand actualiser la liste.
 
 Tester à 360, 768 et 1 280 px, sans défilement horizontal. Vérifier clavier, focus, libellés, erreurs lisibles sans couleur, animations réduites et [contraste du texte courant](https://www.w3.org/TR/WCAG22/) de 4,5 pour 1 minimum.
 

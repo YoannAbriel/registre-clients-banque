@@ -1,0 +1,108 @@
+@let actuel = etat();
+@let ajout = operation().type === 'ajout';
+@let suppression = operation().type === 'suppression';
+<dialog #carte class="creation" aria-labelledby="titre-edition" (cancel)="$event.preventDefault(); fermer()">
+  <div class="stage">
+    <section class="card">
+      <div class="hero">
+        <svg aria-hidden="true" viewBox="0 0 380 155" preserveAspectRatio="none">
+          <use href="#vagues"/>
+        </svg>
+        <p>Registre clients</p>
+        <h2 id="titre-edition">
+          @switch (actuel.type) {
+            @case ('succes') { {{ ajout ? 'Client ajouté' : suppression ? 'Fiche supprimée' : 'Fiche modifiée' }} }
+            @case ('comparaison') { Comparer les versions }
+            @default { {{ ajout ? 'Ajouter un client' : suppression ? 'Supprimer cette fiche ?' : 'Modifier la fiche' }} }
+          }
+        </h2>
+        <button class="quitter" aria-label="Fermer" [disabled]="occupe()" (click)="fermer()">
+          <svg aria-hidden="true"><use href="#close"/></svg>
+        </button>
+      </div>
+      @if (actuel.type === 'succes') {
+        <section class="saved" aria-live="polite">
+          <h3>{{actuel.client.prenom}} {{actuel.client.nom}}</h3>
+          <p>{{actuel.client.email}} · {{date(actuel.client.dateNaissance)}}</p>
+          <div class="buttons">
+            @if (ajout) {
+              <button class="btn" (click)="recommencer()">Ajouter un autre client</button>
+            }
+            <button class="btn primary" id="retour" (click)="sortir()">
+              {{ ajout || suppression ? 'Voir la liste' : 'Voir la fiche' }}
+            </button>
+          </div>
+        </section>
+      } @else if (actuel.type === 'comparaison' && fiche) {
+        <app-comparaison [initiale]="fiche" [saisie]="actuel.saisie" [recente]="actuel.recente"
+          (reprendre)="reprendre($event)" (annuler)="fermer()"/>
+      } @else {
+        <form [formGroup]="formulaire" (ngSubmit)="soumettre()" autocomplete="off" (input)="effacerErreur()">
+          @if (suppression && fiche) {
+            <section class="identite">
+              <h3>{{fiche.prenom}} {{fiche.nom}}</h3>
+              <p>{{fiche.email}}</p>
+              <p>Naissance le {{date(fiche.dateNaissance)}} · Réf. {{fiche.id.slice(0, 8).toUpperCase()}}</p>
+            </section>
+          } @else {
+            <div class="fields">
+              @for (champ of champs; track champ.cle) {
+                @let erreur = erreurChamp() === champ.cle;
+                <div>
+                  <label [for]="champ.cle">{{champ.label}}</label>
+                  <input required [id]="champ.cle" [type]="champ.type" [formControlName]="champ.cle"
+                    [readOnly]="actuel.type !== 'saisie'"
+                    [attr.aria-invalid]="erreur" [attr.aria-describedby]="erreur?'erreur-champ':null">
+                  @if (erreur) { <small id="erreur-champ" role="alert">{{message()}}</small> }
+                </div>
+              }
+            </div>
+          }
+          @if (message() && !erreurChamp()) {
+            <p class="probleme" role="alert" tabindex="-1" id="erreur-generale">{{message()}}</p>
+          }
+          @if (actuel.type === 'relire') {
+            <p class="probleme" role="alert">{{actuel.raison}}</p>
+          }
+          @if (actuel.type === 'disparue') {
+            <p class="probleme" role="alert" tabindex="-1" id="absente">Cette fiche n’existe plus.</p>
+          }
+          <div class="buttons">
+            @if (actuel.type === 'disparue') {
+              <button type="button" class="btn primary" (click)="fermer()">Voir la liste</button>
+            } @else if (actuel.type === 'relire' && suppression) {
+              <!-- Ne jamais superposer la relecture et la confirmation en cas de double clic. -->
+              <button type="button" class="btn primary relire" id="verifier" (click)="verifier()">Relire la fiche</button>
+              <button type="button" class="btn" (click)="fermer()">Annuler</button>
+            } @else {
+              <span class="helper">{{ suppression ? 'La suppression est définitive.' : 'Tous les champs sont obligatoires.' }}</span>
+              <button type="button" id="annuler" class="btn" [disabled]="occupe()" (click)="fermer()">Annuler</button>
+              @if (actuel.type === 'relire') {
+                <button type="button" class="btn primary" id="verifier" (click)="verifier()">
+                  {{ ajout ? 'Vérifier la liste' : 'Comparer les versions' }}
+                </button>
+              } @else if (actuel.type === 'verification') {
+                <button type="button" class="btn primary" disabled>Vérification…</button>
+              } @else if (suppression) {
+                <button type="button" class="btn danger" [disabled]="occupe()" (click)="supprimer()">
+                  {{ occupe() ? 'Suppression…' : 'Supprimer définitivement' }}
+                </button>
+              } @else {
+                <button class="btn primary" [disabled]="occupe()">{{ occupe() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+              }
+            }
+          </div>
+        </form>
+      }
+    </section>
+  </div>
+  <app-coulisses/>
+  <dialog #confirmation class="discard" aria-labelledby="titre-abandon">
+    <h2 id="titre-abandon">Abandonner la saisie ?</h2>
+    <p>Les modifications seront perdues.</p>
+    <div class="buttons">
+      <button class="btn" (click)="confirmation.close()">Continuer la saisie</button>
+      <button class="btn primary" (click)="sortir()">Abandonner</button>
+    </div>
+  </dialog>
+</dialog>

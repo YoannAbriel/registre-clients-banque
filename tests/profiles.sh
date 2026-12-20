@@ -103,6 +103,7 @@ dev_web="http://127.0.0.1:$(port dev web)"
 recette_web="http://127.0.0.1:$(port recette web)"
 node "$tmp/web/registre.mjs" "$dev_web" "$recette_web"
 node "$tmp/web/ajout.mjs" "$recette_web" "http://127.0.0.1:$recette_port"
+node "$tmp/web/modification.mjs" "$recette_web"
 python3 -B tests/creation.py "$dev_port" "$recette_port"
 sql recette "INSERT INTO registre.client (nom, prenom, email, date_naissance)
     VALUES ('Test', 'Alex', 'ancienne@example.org', CURRENT_DATE - INTERVAL '19 years')"

@@ -552,3 +552,29 @@ app-fiche {
     overflow-y: auto;
   }
 }
+
+.modifier,
+.supprimer {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.modifier {
+  background: #143a9566;
+  border: 1px solid #ffffff85;
+}
+.modifier:hover {
+  background: #123581;
+}
+.supprimer {
+  color: #a62b2b;
+  margin-right: -10px;
+}
+.supprimer:hover {
+  background: #fff0f0;
+}
