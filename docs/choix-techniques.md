@@ -2,6 +2,32 @@
 
 **Spring Boot et Angular sont imposés.** Yoann a choisi Docker et PostgreSQL. Le serveur utilise Java 21 et Spring Boot 4.2.1.
 
+## Ouvrir une fiche dans Angular
+
+Parcours prévu au ticket #13. Les maquettes utilisent des données fictives hors ligne.
+
+```mermaid
+flowchart LR
+    L[Liste] -->|Identifiant choisi| P[Page Angular]
+    P --> S[Service Angular]
+    S -->|GET| B[Spring Boot]
+    B <--> D[(PostgreSQL)]
+    B -->|Réponse| S
+    S --> P
+    P -->|Données| F[Fiche]
+```
+
+| Option | Avantage | Limite |
+| --- | --- | --- |
+| **Fiche à droite, plein écran sur mobile** | On garde la liste sur grand écran et la place pour lire sur téléphone. | Prévoir le retour au nom sélectionné. |
+| Page dédiée | Lien direct vers chaque fiche | On perd la liste de vue. |
+| **Conteneur web séparé** | Reconstruire l’interface indépendamment du serveur | Un service de plus à configurer par environnement. |
+| Fichiers servis par Spring Boot | Une seule application à lancer avec la base | Dans cette configuration, chaque changement visuel impose de reconstruire son image. |
+
+**Essai sur maquettes** — Ouvrir les deux Lina Morel au clavier. Leurs adresses diffèrent. Changer de style conserve la sélection. Le branchement au serveur reste à vérifier.
+
+**À dire** — « La liste indique quelle personne j’ai choisie. La page demande sa fiche à Spring Boot, puis transmet la réponse au composant qui l’affiche. »
+
 ## Modifier et supprimer
 
 ```mermaid
