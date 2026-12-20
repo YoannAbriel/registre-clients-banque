@@ -14,6 +14,14 @@ const appels = [];
 page.on('request', (r) => {
   if (r.url() === url) appels.push(r.method());
 });
+async function verifierArret() {
+  await page.getByText('Série arrêtée').waitFor();
+  const total = appels.length;
+  // Laisser passer plusieurs intervalles de 60 ms avant de recharger la page.
+  await page.waitForTimeout(400);
+  assert.equal(appels.length, total);
+}
+
 try {
   await page.goto(web);
   await volet.click();
@@ -33,24 +41,27 @@ try {
   await lancer.click();
   await page.waitForFunction(() => document.querySelector('progress')?.value >= 1);
   await bouton('Arrêter').click();
-  await page.getByText(/Série arrêtée/).waitFor();
+  await verifierArret();
   await page.reload();
   await volet.click();
   await mesures(1);
   const avant = appels.length;
-  const trajet = await page.locator('.nodes').innerText();
+  // La santé des services évolue indépendamment du dernier trajet.
+  const durees = page.locator('.nodes small');
+  const trajet = await durees.allTextContents();
+  assert.equal(trajet.length, 4);
   await lancer.dblclick();
   await page.getByText('100 lectures terminées', { exact: true }).waitFor({ timeout: 30000 });
   assert.deepEqual(appels.slice(avant), Array(100).fill('GET'));
   assert.match(await page.locator('.percentile').innerText(), /[0-9]+ ms/);
-  assert.equal(await page.locator('.nodes').innerText(), trajet);
+  assert.deepEqual(await durees.allTextContents(), trajet);
   await bouton('Ajouter un client').click();
   await page.fill('#nom', 'Clair');
   await lancer.click();
   await page.waitForFunction(() => document.querySelector('progress')?.value >= 1);
   await volet.click();
   await volet.click();
-  await page.getByText('Série arrêtée').waitFor();
+  await verifierArret();
   assert.equal(await page.inputValue('#nom'), 'Clair');
   await page.reload();
   await volet.click();
