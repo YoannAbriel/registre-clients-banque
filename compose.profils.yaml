@@ -50,3 +50,8 @@ secrets:
     environment: POSTGRES_PASSWORD
   app_password:
     environment: APP_PASSWORD
+
+volumes:
+  pgdata:
+    labels:
+      banque.copie: "${BANQUE_COPY:-}"

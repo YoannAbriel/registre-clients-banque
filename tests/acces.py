@@ -33,6 +33,7 @@ class Acces(unittest.TestCase):
         self.docker.write_text("""#!/bin/sh
 case " $* " in
   *" ps "*) cat etat ;;
+  *" volume ls "*) if [ -f volume ]; then cat volume; fi ;;
   *" port "*) echo 127.0.0.1:4200 ;;
   *) touch modification ;;
 esac
@@ -41,13 +42,13 @@ esac
     def test_port_occupe_avant_modification(self):
         self.banque("dev", "init")
         self.simuler_docker()
-        with socket.socket() as autre:
-            autre.bind(("127.0.0.1", 0))
-            autre.listen()
-            port = str(autre.getsockname()[1])
-            for action, variable in (("up", "BANQUE_PORT"), ("up", "BANQUE_WEB_PORT"),
-                                     ("web", "BANQUE_WEB_PORT")):
-                with self.subTest(action=action, variable=variable):
+        for adresse in ("127.0.0.1", "0.0.0.0"):
+            with self.subTest(adresse=adresse), socket.socket() as autre:
+                autre.bind((adresse, 0))
+                autre.listen()
+                port = str(autre.getsockname()[1])
+                for action, variable in (("up", "BANQUE_PORT"), ("up", "BANQUE_WEB_PORT"),
+                                         ("web", "BANQUE_WEB_PORT")):
                     options = {"BANQUE_PORT": "0", "BANQUE_WEB_PORT": "0", variable: port}
                     message = self.banque("dev", action, ok=False, **options)
                     self.assertIn(port, message)
@@ -69,6 +70,20 @@ esac
             message = self.banque("dev", action, ok=False, BANQUE_PORT="0", BANQUE_WEB_PORT="0")
             self.assertIn("BANQUE_PROJECT", message)
         self.assertFalse((self.root / "modification").exists())
+
+    def test_volume_apres_arret(self):
+        self.simuler_docker()
+        options = dict(BANQUE_PROJECT="essai", BANQUE_PORT="0", BANQUE_WEB_PORT="0")
+        volume = self.root / "volume"
+        for copie in ("autre", ""):
+            volume.write_text(f"essai-dev_pgdata:essai-dev:{copie}\n")
+            for args in (("build", "--check-ports"), ("dev", "reset")):
+                message = self.banque(*args, ok=False, **options)
+                self.assertIn("BANQUE_PROJECT", message)
+                self.assertFalse((self.root / "modification").exists())
+        self.banque("dev", "init")
+        self.banque("dev", "up", BANQUE_LEGACY_VOLUME="essai-dev_pgdata", **options)
+        self.assertTrue((self.root / "modification").exists())
 
     def test_controle_du_bloc_avant_compilation(self):
         self.simuler_docker()
@@ -139,11 +154,15 @@ esac
         self.banque("dev", "init")
         before = self.env.read_bytes()
         self.docker.write_text("""#!/bin/sh
-case " $* " in *" ps "*) exit 0 ;; esac
+case " $* " in
+  *" ps "*|*" volume ls "*) exit 0 ;;
+  *" stop api ") touch arret ;;
+esac
 if [ "$1" = volume ]; then echo banque-dev; exit 0; fi
 exit 1
 """)
-        self.banque("dev", "rotate", ok=False)
+        self.banque("dev", "rotate", ok=False, BANQUE_PORT="0", BANQUE_WEB_PORT="0")
+        self.assertTrue((self.root / "arret").exists())
         self.assertTrue(self.env.read_bytes() == before)
 
     def test_reprise_apres_fichier_partiel(self):

@@ -236,7 +236,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    A[Cloner main] --> B[Vérifier les ports et construire les images]
+    A[Cloner main] --> B[Contrôler les ports et les volumes puis construire les images]
     B --> C[Générer les accès locaux]
     C --> D[Lancer dev et recette]
     D --> E[Créer une fiche par profil]
@@ -249,6 +249,8 @@ flowchart LR
 | **Un bloc de cinq commandes** | Chaque étape est visible. | Distinguer la première installation des relances. |
 | Une commande unique | Moins de saisie. | Le lanceur doit gérer les installations partielles. |
 | **Ports fixes** | Les liens du guide restent valables. | Détecter les conflits avant de toucher aux services. |
+| **Volume lié au dossier** | Une autre copie ne peut pas reprendre les accès après un arrêt. | Conserver le dossier et confirmer la reprise des anciens volumes sans étiquette. |
+| Nom du projet seul | Le dossier peut changer. | Deux copies portant le même nom peuvent partager les fiches par erreur. |
 | Copie isolée et ports libres | Deux copies peuvent cohabiter. | Lire les adresses au lancement. |
 
 **Vérifié sur Mac** — Sur une copie isolée et des ports libres, cinq exemples en dev, aucun en recette. Après un ajout dans chaque profil puis `down` et `up`, les six fiches de dev et celle de recette ont conservé leurs identifiants.

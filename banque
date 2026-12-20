@@ -2,6 +2,7 @@
 """Pilotage local de deux projets Docker Compose indépendants."""
 from contextlib import contextmanager
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -94,6 +95,28 @@ def compose(*args, source="/dev/null", target=None, **options):
                           env=dict(os.environ, BANQUE_ENV=target), check=True, **options)
 
 
+def check_volume(target):
+    # Après down, seul le volume permet encore de distinguer les copies.
+    name = project_name(target)
+    volume = f"{name}_pgdata"
+    template = ('{{.Name}}:{{.Label "com.docker.compose.project"}}:'
+                '{{.Label "banque.copie"}}')
+    result = subprocess.run(["docker", "volume", "ls", "--format", template,
+                             "--filter", f"name={volume}"], check=True, capture_output=True, text=True)
+    for line in result.stdout.splitlines():
+        found, owner, copy = line.split(":", 2)
+        if found != volume:
+            continue
+        if owner == name and not copy:
+            if os.environ.get("BANQUE_LEGACY_VOLUME") == volume:
+                return
+            fail(f"Ancien volume {volume}. Vérifier son origine avant reprise ou "
+                 "choisir un BANQUE_PROJECT distinct (voir README).")
+        if owner != name or copy != os.environ["BANQUE_COPY"]:
+            fail(f"Volume {volume} lié à une autre copie. Utiliser le dossier initial "
+                 "ou choisir un BANQUE_PROJECT distinct (voir README).")
+
+
 def existing_ports(target):
     # Lire uniquement le dossier de la copie et les ports publiés par ses services.
     template = ('{"dir":{{json (.Label "com.docker.compose.project.working_dir")}},'
@@ -101,6 +124,7 @@ def existing_ports(target):
     try:
         result = compose("ps", "--all", "--format", template, target=target,
                          capture_output=True, text=True)
+        check_volume(target)
         owned = set()
         for line in result.stdout.splitlines():
             item = json.loads(line)
@@ -145,7 +169,6 @@ def check_ports(*targets, web_only=False):
                 continue
             try:
                 with socket.socket() as probe:
-                    probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                     probe.bind(("127.0.0.1", port))
                     probe.listen()
             except OSError:
@@ -221,6 +244,9 @@ def update_roles(values):
 
 
 os.chdir(Path(__file__).resolve().parent)
+# Ne pas publier le chemin du dossier dans les étiquettes du volume.
+directory = Path.cwd()
+os.environ["BANQUE_COPY"] = hashlib.sha256(os.fsencode(f"{directory}:{directory.stat().st_ino}")).hexdigest()
 keys = ("POSTGRES_PASSWORD", "APP_PASSWORD")
 for key in keys:
     os.environ.pop(key, None)
