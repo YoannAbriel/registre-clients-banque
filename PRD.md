@@ -50,7 +50,7 @@ Une seule entité, le client. Le serveur génère l’identifiant. Les quatre ch
 | --- | --- |
 | C01 | Afficher méthode, route générique, état en cours, puis code et durée. Distinguer une panne réseau. |
 | C02 | Rejouer au ralenti les étapes confirmées par Spring, sans renvoyer la requête. Signaler les durées manquantes. |
-| C03 | Volet ouvert, vérifier l’API et la base toutes les 10 secondes. Dater le contrôle. Si l’API est injoignable, état de la base inconnu. |
+| C03 | Volet ouvert, contrôler les services toutes les 10 secondes ou via « Vérifier maintenant ». Dater les états sur les icônes sans remplacer le dernier trajet. Si le serveur est injoignable, état de la base inconnu. |
 | C04 | Montrer où l’appel s’arrête, pourquoi et comment réagir. Un refus d’âge ne signale pas une panne. |
 | C05 | Séparer l’aller-retour côté navigateur des temps internes en millisecondes. Afficher le p99 de session. |
 | C06 | Fermer le volet par défaut. Masquer les données sensibles. Les fiches restent utilisables sans mesures. |
