@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { Suivi } from './suivi';
 
 export interface Client {
   id: string;
@@ -9,6 +10,8 @@ export interface Client {
   dateNaissance: string;
 }
 
+export type Saisie = Omit<Client, 'id'>;
+
 // Une date civile ne doit pas changer de jour selon le fuseau du navigateur.
 export function dateSuisse(iso: string): string {
   return iso.split('-').reverse().join('.');
@@ -17,12 +20,29 @@ export function dateSuisse(iso: string): string {
 @Injectable({ providedIn: 'root' })
 export class ClientsApi {
   private readonly http = inject(HttpClient);
+  private readonly suivi = inject(Suivi);
+
+  // Laisser à Nginx le temps de renvoyer sa propre erreur avant de libérer le formulaire.
+  private readonly options = { observe: 'response', timeout: 15_000 } as const;
 
   lister() {
-    return this.http.get<Client[]>('/api/clients');
+    return this.suivi.observer(
+      'GET /api/clients',
+      this.http.get<Client[]>('/api/clients', this.options),
+    );
   }
 
   consulter(id: string) {
-    return this.http.get<Client>('/api/clients/' + encodeURIComponent(id));
+    return this.suivi.observer(
+      'GET /api/clients/{id}',
+      this.http.get<Client>('/api/clients/' + encodeURIComponent(id), this.options),
+    );
+  }
+
+  creer(saisie: Saisie) {
+    return this.suivi.observer(
+      'POST /api/clients',
+      this.http.post<Client>('/api/clients', saisie, this.options),
+    );
   }
 }

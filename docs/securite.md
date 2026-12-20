@@ -11,6 +11,12 @@
 - [ ] **Confidentialité.** Provoquer une erreur. Contrôler réponses, journaux et coulisses. Exclure données personnelles, corps des requêtes, secrets, SQL et traces Java.
 - [ ] **Dépendances.** Vérifier versions maintenues, pilote et bibliothèques indirectes avec `./mvnw dependency:tree`. Lancer `npm ci`, `npm audit` et [Trivy](https://trivy.dev/docs/latest/coverage/language/java/) sur l’archive Java et les images. En intégration continue, limiter les permissions et figer les actions tierces.
 
+## Création et coulisses des tickets #14 et #17
+
+Le 20 décembre 2026 sur Mac ARM64, `npm audit` et Trivy ne signalent rien sur le verrouillage Angular après ajout de Forms 22.3.4 et Standard Schema 1.1.0. Les images conservent 5 alertes côté web et 6 côté Java. Refaire les contrôles avant remise.
+
+Nginx autorise en plus la création JSON sur `/api/clients`, avec une limite de 16 Kio. Aucune relance automatique de l’écriture. Le volet garde en mémoire uniquement la route générique, l’état et les mesures du dernier appel. Il fonctionne sans accès au moteur Docker.
+
 ## Interface du ticket #13
 
 Le 20 décembre 2026 sur Mac ARM64, `npm audit` ne signale rien pour les deux fichiers de verrouillage (Angular 22.3.4 et Playwright Core 1.66.1). Trivy 0.77.0 relève encore des alertes sur les images.
@@ -18,7 +24,7 @@ Le 20 décembre 2026 sur Mac ARM64, `npm audit` ne signale rien pour les deux fi
 - Compilation Node.js 24.24.0 Alpine, 32 alertes distinctes dont 23 élevées. Utiliser les dépendances verrouillées, sans scripts d’installation ni accès à la base. Seuls les fichiers web passent dans l’image finale.
 - Nginx 1.30.9 Alpine, 5 alertes BusyBox dont 2 élevées (CVE-2026-124747 et CVE-2026-38754). La sonde utilise une adresse HTTP locale fixe. Le conteneur tourne sans privilèges, sans secret et en lecture seule, sauf fichiers temporaires.
 
-Nginx transmet les lectures du registre à Java. Les ports Java locaux restent accessibles pour les cinq opérations. Avant remise, reconstruire sans cache, relancer `trivy image --scanners vuln banque-web:local` et contrôler les correctifs Alpine.
+Au #13, Nginx transmettait les lectures du registre à Java. Les ports Java locaux restent accessibles pour les cinq opérations. Avant remise, reconstruire sans cache, relancer `trivy image --scanners vuln banque-web:local` et contrôler les correctifs Alpine.
 
 ## Lecture du ticket #9
 
