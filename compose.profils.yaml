@@ -7,6 +7,24 @@ services:
     secrets:
       - app_password
 
+  web:
+    image: ${BANQUE_WEB_IMAGE:-banque-web:local}
+    pull_policy: never
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:${BANQUE_WEB_PORT:-0}:8080"
+    hostname: ${BANQUE_ENV}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
   api:
     image: ${BANQUE_IMAGE:?Utiliser ./banque}
     pull_policy: never
