@@ -13,8 +13,9 @@ from modification import appel, champs, ouvrir
 fiche = dict(nom="Dumas", prenom="Noé", email="limite@example.org", dateNaissance="1994-05-01")
 
 
-def envoyer(port, methode, taille, morceaux, cible="", version=None):
-    corps = json.dumps(fiche, ensure_ascii=False).encode().ljust(taille)
+def envoyer(port, methode, taille, morceaux, cible="", version=None, invalide=False):
+    corps = b"!" if invalide else json.dumps(fiche, ensure_ascii=False).encode()
+    corps = corps.ljust(taille)
     entetes = {"Content-Type": "application/json"}
     if version:
         entetes["If-Match"] = version
@@ -34,6 +35,10 @@ def tailles(api, web):
     initial = get(api)
     for port in (api, web):
         for morceaux in (False, True):
+            # Même un JSON illisible doit être refusé pour sa taille avant désérialisation.
+            for taille, attendu in ((16384, 400), (16385, 413)):
+                code, _, _ = envoyer(port, "POST", taille, morceaux, invalide=True)
+                assert code == attendu, (port, morceaux, taille, code)
             code, erreur, via_spring = envoyer(port, "POST", 16385, morceaux)
             assert code == 413, (port, morceaux, code)
             # Le proxy doit refuser avant Java.

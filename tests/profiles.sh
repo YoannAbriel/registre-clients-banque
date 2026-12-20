@@ -242,6 +242,16 @@ compose dev pause db
 python3 -B tests/limites.py suspension "$dev_web_port"
 compose dev unpause db
 suspendue=0
+# Après la suspension, Compose peut encore voir le dernier échec de la sonde.
+tentative=0
+until [ "$(compose dev ps --format '{{.Health}}' db)" = healthy ]; do
+  tentative=$((tentative + 1))
+  if [ "$tentative" -ge 20 ]; then
+    echo "PostgreSQL ne répond pas après la suspension." >&2
+    exit 1
+  fi
+  sleep 1
+done
 
 # Une suppression volontaire ne doit pas être annulée par le prochain démarrage.
 sql dev "DELETE FROM registre.client"
