@@ -63,6 +63,27 @@ flowchart LR
 
 **À dire** — « Le formulaire garde la saisie. La carte envoie les quatre champs. Si le serveur refuse l’adresse, je peux la corriger sans tout retaper. »
 
+## Signaler les champs vides
+
+Parcours prévu au #16, pour l’ajout et la modification.
+
+```mermaid
+flowchart LR
+    A[Enregistrer] --> B{Tous les champs remplis ?}
+    B -->|Non| C[Un message sous chaque champ vide]
+    C --> D[Curseur dans le premier champ vide]
+    B -->|Oui| E[Spring Boot vérifie les règles métier]
+```
+
+| Option | Avantage | Limite |
+| --- | --- | --- |
+| **Tous les champs vides à la fois** | On voit en une fois ce qui manque. | Chaque message doit disparaître indépendamment. |
+| Un seul à la fois | Un seul message à lire. | Plusieurs clics pour découvrir les autres oublis. |
+
+**Vérifié avant changement** — Dans Chrome, valider la carte vide affiche « Renseignez ce champ. » sous le nom uniquement. Aucun envoi au serveur.
+
+**À dire** — « Le formulaire montre tout de suite ce qui manque. Le serveur vérifie toujours les quatre champs, même si la demande vient d’un autre outil. »
+
 ## Suivre le dernier appel
 
 ```mermaid
