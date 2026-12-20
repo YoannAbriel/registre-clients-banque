@@ -8,7 +8,7 @@ export BANQUE_PORT=0
 export BANQUE_IMAGE="$project:local" BANQUE_PROJECT="$project"
 cp banque compose*.yaml "$tmp/"
 cp -R postgres "$tmp/"
-unset POSTGRES_PASSWORD APP_PASSWORD
+unset POSTGRES_PASSWORD APP_PASSWORD BANQUE_AGE_MINIMUM
 
 compose() {
   env_name=$1
@@ -71,7 +71,11 @@ for profile in dev recette; do
   grep -q 'Secret absent ou vide' "$tmp/log"
   "$tmp/banque" "$profile" init
   if "$tmp/banque" "$profile" init; then exit 1; fi
-  "$tmp/banque" "$profile" up
+  if [ "$profile" = recette ]; then
+    BANQUE_AGE_MINIMUM=21 "$tmp/banque" "$profile" up
+  else
+    "$tmp/banque" "$profile" up
+  fi
   compose "$profile" logs api | grep -q "Connexion vérifiée pour $profile sur clients_$profile"
   rights=$(sql "$profile" "SELECT rolsuper OR rolcreatedb OR rolcreaterole FROM pg_roles WHERE rolname='app_$profile'")
   [ "$rights" = f ] || { echo "Compte applicatif absent ou privilégié" >&2; exit 1; }
@@ -89,13 +93,22 @@ port() {
 dev_port=$(port dev)
 recette_port=$(port recette)
 python3 tests/lecture.py "$dev_port" "$recette_port"
+python3 -B tests/creation.py "$dev_port" "$recette_port"
+for seuil in -1 texte '2 1'; do
+  if (export BANQUE_AGE_MINIMUM="$seuil"; compose dev run --rm -T --no-deps api \
+      --spring.main.web-application-type=none) >"$tmp/log" 2>&1; then
+    echo "Seuil invalide accepté" >&2
+    exit 1
+  fi
+  grep -Ei 'age.minimum|ageMinimum|âge minimum' "$tmp/log" >/dev/null
+done
 
 # Une erreur interne doit rester distincte d’une base indisponible.
 sql dev "ALTER TABLE registre.client RENAME TO indisponible"
 python3 tests/lecture.py erreur "$dev_port"
 sql dev "ALTER TABLE registre.indisponible RENAME TO client"
 compose dev logs api db > "$tmp/serveur"
-if grep -Eq 'example\.org|Lina|Morel|SELECT id, nom|org.postgresql.util.PSQLException' "$tmp/serveur"; then
+if grep -Eq 'example\.org|Lina|Morel|Aubry|Éloïse|SELECT id, nom|org.postgresql.util.PSQLException' "$tmp/serveur"; then
   echo "Détail confidentiel dans les journaux applicatifs" >&2
   exit 1
 fi

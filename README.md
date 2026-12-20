@@ -2,7 +2,7 @@
 
 Gérer les fiches d’une banque et suivre chaque requête d’Angular jusqu’à PostgreSQL.
 
-**État actuel** — Spring Boot liste les clients et ouvre une fiche. La création et Angular viendront ensuite. Les maquettes restent indépendantes.
+**État actuel** — Spring Boot liste, consulte et crée les fiches. La modification, la suppression et Angular viendront ensuite. Les maquettes restent indépendantes.
 
 ## Démarrer
 
@@ -34,6 +34,22 @@ Les journaux doivent indiquer `clients_dev` et `clients_recette`. Seul le serveu
 3. Comparer [un identifiant mal formé](http://127.0.0.1:8080/api/clients/abc) et [une fiche absente](http://127.0.0.1:8080/api/clients/00000000-0000-0000-0000-000000000000).
 
 Les adresses affichent les données brutes au format JSON. Les exemples sont insérés une seule fois en dev. [Schéma et choix de conception](docs/choix-techniques.md#lire-une-fiche).
+
+## Créer une fiche
+
+Après le démarrage de dev, essayer une création fictive.
+
+```sh
+curl -i http://127.0.0.1:8080/api/clients \
+  -H 'Content-Type: application/json' \
+  -d '{"nom":"Aubert","prenom":"Camille","email":"camille@example.org","dateNaissance":"1994-06-17"}'
+```
+
+La réponse `201` fournit la fiche et son adresse dans `Location`. Répéter avec une autre casse donne `409`. Une saisie incorrecte donne `400` et précise le champ si possible. Le serveur attribue l’identifiant. La démo accepte les adresses usuelles en caractères ASCII avec un domaine contenant un point.
+
+Par défaut, le minimum est de 18 ans. Pour tester à 21 ans, lancer `BANQUE_AGE_MINIMUM=21 ./banque dev up`. Repasser à 18 avec `./banque dev up` sans cette variable. Le réglage vaut pour le lancement courant. Le jour est celui de Zurich. Pour une naissance le 29 février, le seuil est atteint le 1er mars hors année bissextile.
+
+`./tests/verify.sh` lance les tests unitaires lors de la compilation et les essais HTTP sur deux bases temporaires. Ne jamais utiliser de données réelles.
 
 ## Mots de passe locaux
 

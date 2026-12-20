@@ -2,6 +2,28 @@
 
 **Spring Boot et Angular sont imposés.** Yoann a choisi Docker et PostgreSQL. Le serveur utilise Java 21 et Spring Boot 4.2.1.
 
+## Créer une fiche
+
+```mermaid
+flowchart LR
+    A[Formulaire ou curl] -->|POST| B[Contrôleur]
+    B -->|Quatre champs valides| C[Service]
+    B -->|Champ incorrect| E[400]
+    C -->|Trop jeune| E
+    C -->|Âge accepté| D[(PostgreSQL)]
+    D -->|Adresse libre| F[201 et identifiant]
+    D -->|Adresse utilisée| G[409]
+```
+
+| Choix | Avantage | Limite ou alternative |
+| --- | --- | --- |
+| Seuil au démarrage | Même règle pour toutes les demandes, même sans Angular | Il faut relancer le serveur. Un contrôle dans Angular seul laisserait passer les appels directs. |
+| Index unique sur l’e-mail en minuscules | Deux créations simultanées ne peuvent pas enregistrer la même adresse. La casse saisie est conservée. | Un index supplémentaire à maintenir. Vérifier par une lecture avant insertion laisserait un intervalle entre les deux opérations. |
+
+**Essai** — [Créer Camille](../README.md#créer-une-fiche), puis réessayer avec des majuscules. Sur base jetable, une seule des deux demandes concurrentes aboutit.
+
+**À dire** — « Le service vérifie l’âge avant d’écrire. Pour l’unicité, je laisse la base décider au moment de l’insertion, car deux requêtes peuvent arriver ensemble. »
+
 ## Lire une fiche
 
 ```mermaid

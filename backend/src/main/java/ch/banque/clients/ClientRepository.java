@@ -19,6 +19,18 @@ class ClientRepository {
         this.jdbc = jdbc;
     }
 
+    Optional<Client> inserer(SaisieClient saisie) {
+        return jdbc.sql("""
+                INSERT INTO registre.client (nom, prenom, email, date_naissance)
+                VALUES (:nom, :prenom, :email, :naissance)
+                ON CONFLICT (lower(email)) DO NOTHING
+                RETURNING id, nom, prenom, email, date_naissance
+                """)
+                .param("nom", saisie.nom()).param("prenom", saisie.prenom())
+                .param("email", saisie.email()).param("naissance", saisie.dateNaissance())
+                .query(Client.class).optional();
+    }
+
     List<Client> lister() {
         return jdbc.sql(LECTURE + "ORDER BY nom, prenom, id").query(Client.class).list();
     }

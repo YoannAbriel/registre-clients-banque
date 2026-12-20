@@ -27,10 +27,10 @@ Tester à 360, 768 et 1 280 px, sans défilement horizontal. Vérifier clavier, 
 Une seule entité, le client. Le serveur génère l’identifiant. Les quatre champs sont obligatoires. Les limites de longueur ci-dessous sont proposées.
 
 - `nom` et `prenom` — 1 à 100 caractères après retrait des espaces externes. Accepter accents, apostrophes et traits d’union.
-- `email` — adresse valide, 254 caractères maximum.
+- `email` — adresse valide, unique sans distinction de casse dans chaque base, 254 caractères maximum.
 - `dateNaissance` — date réelle, non future, au format `AAAA-MM-JJ`. Affichage en `JJ.MM.AAAA`.
 
-**Âge minimum** — 18 ans par défaut. Le serveur vérifie l’âge à la création et si la date change. Au 19.12.2026, une naissance le 19.12.2008 passe, le 20.12.2008 échoue. Relever le seuil ne bloque pas une correction d’e-mail.
+**Âge minimum** — 18 ans par défaut. Pour le 29 février, retenir le 1er mars les années non bissextiles. Le serveur vérifie l’âge à la création et si la date change. Au 19.12.2026, une naissance le 19.12.2008 passe, le 20.12.2008 échoue. Relever le seuil ne bloque pas une correction d’e-mail.
 
 | Réf. | Requête | Succès |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Une seule entité, le client. Le serveur génère l’identifiant. Les quatre ch
 | A04 | `PUT /api/clients/{id}` | `200` fiche complète mise à jour |
 | A05 | `DELETE /api/clients/{id}` | `204` sans contenu |
 
-**Erreurs** — `400` requête invalide, `404` fiche absente, `503` base indisponible, `500` erreur inattendue. Répondre au format [Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html) avec un message en français, le champ et le seuil si utiles. Un refus laisse les données intactes.
+**Erreurs** — `400` requête invalide, `404` fiche absente, `409` e-mail déjà utilisé, `503` base indisponible, `500` erreur inattendue. Répondre au format [Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html) avec un message en français, le champ et le seuil si utiles. Un refus laisse les données intactes.
 
 ## Coulisses
 

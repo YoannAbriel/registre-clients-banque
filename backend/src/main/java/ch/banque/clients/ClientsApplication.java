@@ -1,5 +1,7 @@
 package ch.banque.clients;
 
+import java.time.Clock;
+import java.time.ZoneId;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.slf4j.Logger;
@@ -19,6 +21,20 @@ public class ClientsApplication {
         SpringApplication application = new SpringApplication(ClientsApplication.class);
         application.addInitializers(context -> Profil.unique(context.getEnvironment().getActiveProfiles()));
         application.run(args);
+    }
+
+    @Bean
+    AgeMinimum ageMinimum(Environment configuration) {
+        String valeur = configuration.getProperty("clients.age.minimum", "18");
+        if (!valeur.matches("[0-9]+")) {
+            throw new IllegalArgumentException("Âge minimum invalide. Utilisez un entier positif ou nul.");
+        }
+        return new AgeMinimum(Integer.parseInt(valeur));
+    }
+
+    @Bean
+    Clock horloge() {
+        return Clock.system(ZoneId.of("Europe/Zurich"));
     }
 
     // Avant l’ouverture du serveur, interroger la base réellement connectée.
