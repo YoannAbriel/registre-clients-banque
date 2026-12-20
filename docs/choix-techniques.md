@@ -128,6 +128,31 @@ flowchart LR
 
 **À dire** — « Le trajet montre ce que mon clic a utilisé. Le contrôle indique ce qui répond à l’heure affichée. Si le serveur ne répond plus, je ne peux pas conclure que la base est en panne. »
 
+## Comprendre le p99
+
+Le p99 mesure l’aller-retour côté navigateur. Le compteur avance pour chaque réponse retenue, y compris un refus. Les contrôles de santé, les relectures de vérification, les animations et les appels sans réponse ne comptent pas.
+
+```mermaid
+flowchart LR
+    A[Réponse client] --> B[Garder les 100 dernières durées]
+    B --> C{100 mesures ?}
+    C -->|Non| D[Afficher le compteur]
+    C -->|Oui| E[Trier une copie et lire la 99e valeur]
+```
+
+| Choix à comparer | Avantage | Limite |
+| --- | --- | --- |
+| Temps du navigateur | Représente l’attente de la réponse. | Inclut le réseau. |
+| Ajouter un p99 Spring Boot | Aide à situer une lenteur. | Certaines réponses n’ont pas de mesure serveur. |
+| 100 lectures de démonstration | Atteindre le seuil sans modifier les fiches. | Décrit surtout la lecture de la liste. |
+| Actions courantes | Reflète l’usage de la session. | Le compteur peut rester sous 100. |
+| **Mémoire de la page** | Aucune durée conservée après rechargement. | Le compteur repart à zéro. |
+| Stockage de session | Résiste au rechargement. | Nécessite de gérer la remise à zéro. |
+
+**Vérifié dans Chrome** — Sur 100 lectures locales de la liste, médiane de 16,3 ms, p99 de 24,2 ms et maximum de 52,3 ms. Calcul à partir des durées affichées, hors de l’application. Les résultats varient selon la machine.
+
+**À dire** — « Sur ces 100 lectures, 99 ont pris au plus 24,2 ms. La plus lente a pris 52,3 ms. Je garde le dernier appel à part pour expliquer où le temps a été passé. »
+
 ## Modifier et supprimer
 
 ```mermaid

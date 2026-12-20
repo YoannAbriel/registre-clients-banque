@@ -57,7 +57,7 @@ Une seule entité, le client. Le serveur génère l’identifiant. Les quatre ch
 
 Un refus d’âge à la création précède tout accès à la base. À la modification, le serveur peut lire la fiche pour comparer les dates.
 
-**p99** — Trier les 100 dernières durées de réponse de l’API clients du profil actif, erreurs HTTP incluses. Afficher la 99ᵉ valeur de la session. Avant 100 réponses, afficher le compteur. Exclure sondes, relectures et appels sans réponse.
+**p99** — Trier les 100 dernières durées de réponse de l’API clients du profil actif, erreurs HTTP incluses. Afficher la 99ᵉ valeur côté navigateur. Recharger la page efface les durées. Une série de 100 lectures successives peut être lancée et arrêtée depuis le volet. Avant 100 réponses, afficher le compteur. Exclure sondes, relectures et appels sans réponse.
 
 ## Configuration
 

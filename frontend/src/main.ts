@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
+import { Origine } from './suivi';
 import { Subscription } from 'rxjs';
 import { Edition, Operation, Retour } from './edition';
 import { Coulisses } from './coulisses';
@@ -53,19 +54,19 @@ class Registre {
     this.actualiser();
   }
 
-  actualiser(disparue = false, aOuvrir?: string) {
+  actualiser(disparue = false, aOuvrir?: string, origine: Origine = 'normale') {
     this.lectureListe?.unsubscribe();
     this.lectureFiche?.unsubscribe();
     this.selection.set(undefined);
     this.avis.set('');
     this.liste.set({ etat: 'attente' });
-    this.lectureListe = this.api.lister().subscribe({
+    this.lectureListe = this.api.lister(origine).subscribe({
       next: (clients) => {
         this.liste.set({ etat: 'succes', valeur: clients });
         // Un ajout lancé pendant le chargement a pris la main sur la fiche et le volet.
         if (this.operation()) return;
         if (aOuvrir && clients.some((client) => client.id === aOuvrir)) {
-          this.ouvrir(aOuvrir);
+          this.ouvrir(aOuvrir, 'verification');
           this.cibler('fermer');
         } else if (disparue || aOuvrir)
           this.avis.set('Cette fiche n’est plus disponible. La liste a été actualisée.');
@@ -74,18 +75,18 @@ class Registre {
     });
   }
 
-  ouvrir(id: string) {
+  ouvrir(id: string, origine: Origine = 'normale') {
     // Un clic rapide sur une autre ligne annule la première demande.
     this.lectureFiche?.unsubscribe();
     this.avis.set('');
     this.selection.set(id);
     this.fiche.set({ etat: 'attente' });
     if (matchMedia('(max-width: 767px)').matches) this.cibler('fermer');
-    this.lectureFiche = this.api.consulter(id).subscribe({
+    this.lectureFiche = this.api.consulter(id, origine).subscribe({
       next: (client) => this.fiche.set({ etat: 'succes', valeur: client }),
       error: (erreur: HttpErrorResponse) => {
         if (erreur.status === 404) {
-          this.actualiser(true);
+          this.actualiser(true, undefined, 'verification');
           this.cibler('actualiser');
         } else {
           this.fiche.set({ etat: 'panne' });
@@ -107,7 +108,7 @@ class Registre {
     this.vue.detectChanges();
     // Préserver le dernier appel dans le volet jusqu’à la sortie de la carte.
     if (resultat.actualiser) {
-      this.actualiser(false, resultat.ouvrir);
+      this.actualiser(false, resultat.ouvrir, 'verification');
       this.cibler('actualiser');
     } else if (operation) {
       const boutons = { ajout: 'ajouter', modification: 'modifier', suppression: 'supprimer' };

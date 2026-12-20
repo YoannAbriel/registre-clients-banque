@@ -1,7 +1,7 @@
 @let bilan = sante.bilan();
 <section class="dock" aria-label="Mesures du dernier appel">
   <div class="dockhead">
-    <button class="toggle" aria-controls="trajet" [attr.aria-expanded]="suivi.ouvert()" (click)="suivi.ouvert.set(!suivi.ouvert())">
+    <button class="toggle" aria-controls="trajet" [attr.aria-expanded]="suivi.ouvert()" (click)="basculer()">
       <svg aria-hidden="true"><path d="M1 10h5l3-7 4 14 3-7h4"/></svg>
       Sous le capot
       <svg class="up" aria-hidden="true"><path d="m5 13 5-5 5 5"/></svg>
@@ -18,6 +18,25 @@
   </div>
   <div id="trajet" [hidden]="!suivi.ouvert()">
     @if (suivi.ouvert()) {
+      <div class="performance">
+        <div class="percentile">
+          <span>P99 navigateur</span>
+          @if (suivi.percentile() !== undefined) {
+            <strong>{{ duree(suivi.percentile()) }}</strong>
+            <span>100 dernières réponses</span>
+          } @else {
+            <strong>{{ suivi.nombre() }} / 100 réponses</strong>
+          }
+        </div>
+        @if (serie.active()) {
+          <progress aria-label="Lectures de la liste" [value]="serie.progression()" max="100"></progress>
+          <span>{{ serie.progression() }} / 100 lectures</span>
+          <button type="button" (click)="$event.detail <= 1 && serie.arreter()">Arrêter</button>
+        } @else {
+          <span role="status">{{ serie.message() }}</span>
+          <button type="button" (click)="$event.detail <= 1 && serie.lancer()">Lancer 100 lectures</button>
+        }
+      </div>
       @for (appel of [suivi.dernier()]; track appel) {
         @if (appel) {
           <div class="nodes">
@@ -46,7 +65,7 @@
             </div>
           </div>
           <div class="bottom">
-            <code>{{ appel.route }}</code>
+            <div>Dernière action · <code>{{ appel.route }}</code></div>
             @if (appel.ageRefuse) {
               <span>Âge refusé · {{ duree(appel.age) }} · Vérifiez la date de naissance</span>
             } @else if (appel.age !== undefined) { <span>Contrôle d’âge · {{ duree(appel.age) }}</span> }

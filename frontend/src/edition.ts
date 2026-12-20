@@ -179,7 +179,7 @@ export class Edition {
     const saisie = this.valeursNettes();
     const fiche = this.fiche;
     if (!fiche) {
-      this.api.lister().subscribe({
+      this.api.lister('verification').subscribe({
         next: (clients) => {
           const existe = clients.some((c) => c.email.toLowerCase() === saisie.email.toLowerCase());
           this.etat.set({ type: 'saisie' });
@@ -196,7 +196,7 @@ export class Edition {
       });
       return;
     }
-    this.api.consulter(fiche.id).subscribe({
+    this.api.consulter(fiche.id, 'verification').subscribe({
       next: (recente) => {
         if (this.operation().type === 'suppression') {
           this.fiche = recente;

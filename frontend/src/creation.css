@@ -636,13 +636,15 @@ dialog button:focus-visible,
   color: #bdd2ed;
   font-variant-numeric: tabular-nums;
 }
-.controle button {
+.controle button,
+.performance button {
   border: 1px solid #486889;
   border-radius: 7px;
   padding: 6px 10px;
   color: #edf4ff;
 }
-.controle button:hover {
+.controle button:hover,
+.performance button:hover {
   background: #203958;
 }
 .dockhead {
@@ -667,4 +669,29 @@ dialog button:focus-visible,
 }
 .etat.alerte {
   color: #ffb496;
+}
+
+.performance,
+.percentile {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #bdd2ed;
+  font-variant-numeric: tabular-nums;
+}
+.performance {
+  padding-top: 10px;
+}
+.percentile {
+  margin-right: auto;
+}
+.percentile strong {
+  color: white;
+  font-size: 15px;
+}
+.performance progress {
+  accent-color: #7ff1de;
+  max-width: 120px;
 }

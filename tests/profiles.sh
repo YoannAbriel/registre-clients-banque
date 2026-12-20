@@ -104,6 +104,7 @@ recette_web="http://127.0.0.1:$(port recette web)"
 node "$tmp/web/registre.mjs" "$dev_web" "$recette_web"
 node "$tmp/web/ajout.mjs" "$recette_web" "http://127.0.0.1:$recette_port"
 node "$tmp/web/sante.mjs" "$recette_web"
+node "$tmp/web/percentile.mjs" "$recette_web"
 node "$tmp/web/modification.mjs" "$recette_web"
 python3 -B tests/creation.py "$dev_port" "$recette_port"
 sql recette "INSERT INTO registre.client (nom, prenom, email, date_naissance)

@@ -1,7 +1,7 @@
 import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
-import { Suivi } from './suivi';
+import { Origine, Suivi } from './suivi';
 
 export interface Client {
   id: string;
@@ -35,17 +35,18 @@ export class ClientsApi {
   // Laisser à Nginx le temps de renvoyer sa propre erreur avant de libérer le formulaire.
   private readonly options = { observe: 'response', timeout: 15_000 } as const;
 
-  lister() {
+  lister(origine: Origine = 'normale') {
     return this.suivi
-      .observer('GET /api/clients', this.http.get<Client[]>('/api/clients', this.options))
+      .observer('GET /api/clients', this.http.get<Client[]>('/api/clients', this.options), origine)
       .pipe(map(contenu));
   }
 
-  consulter(id: string) {
+  consulter(id: string, origine: Origine = 'normale') {
     return this.suivi
       .observer(
         'GET /api/clients/{id}',
         this.http.get<Client>('/api/clients/' + encodeURIComponent(id), this.options),
+        origine,
       )
       .pipe(
         map((reponse): FicheLue => ({
