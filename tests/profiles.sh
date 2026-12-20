@@ -44,9 +44,9 @@ check_data() {
 }
 
 # Le même binaire sert aux deux profils, y compris pour les insertions de test.
-./banque build
+./banque build --check-ports
 cp -R tests/web "$tmp/web"
-npm ci --prefix "$tmp/web" --ignore-scripts --no-fund
+(cd "$tmp/web" && npm ci --ignore-scripts --no-fund)
 
 # Même un ancien lanceur qui imposerait banque-dev ne peut pas cibler la démo.
 export REAL_DOCKER
@@ -56,6 +56,7 @@ cat > "$tmp/docker" <<'GUARD'
 set -eu
 case " $* " in
   " compose "*" -p $BANQUE_PROJECT-dev "*|" compose "*" -p $BANQUE_PROJECT-recette "*|\
+  " volume ls "*" name=$BANQUE_PROJECT-dev_pgdata "|" volume ls "*" name=$BANQUE_PROJECT-recette_pgdata "|\
   " volume inspect "*" $BANQUE_PROJECT-dev_pgdata "|\
   " volume inspect "*" $BANQUE_PROJECT-recette_pgdata "|\
   " run "*" $BANQUE_IMAGE "*|" image inspect $BANQUE_IMAGE "|" image rm $BANQUE_IMAGE "|\
@@ -95,6 +96,9 @@ port() {
     *) echo "Port local absent ou exposé au réseau" >&2; exit 1 ;;
   esac
 }
+
+# La même copie peut relancer son interface sur le port déjà publié.
+BANQUE_WEB_PORT=$(port dev web) "$tmp/banque" dev web
 
 dev_port=$(port dev)
 recette_port=$(port recette)
@@ -152,8 +156,13 @@ insert recette Marc
 check_data dev Lina
 check_data recette Marc
 compose dev down
+# Une seconde copie ne peut pas reprendre la base arrêtée ni changer ses accès.
+mkdir "$tmp/autre"
+cp banque compose*.yaml "$tmp/autre/"
+if "$tmp/autre/banque" dev reset >"$tmp/log" 2>&1; then exit 1; fi
+grep -q 'autre copie' "$tmp/log"
 check_data recette Marc
-compose dev up -d --no-build --wait --wait-timeout 90
+"$tmp/banque" dev up
 compose recette restart db
 compose recette up -d --no-build --wait --wait-timeout 90
 check_data dev Lina
