@@ -39,6 +39,8 @@ Pour mettre à jour uniquement l’interface, exécuter `./banque build-web` pui
 6. Ouvrir la même fiche dans deux onglets. Modifier son e-mail dans le premier puis son prénom dans le second. Au refus, **Comparer les versions**, choisir les valeurs, **Reprendre la correction** et enregistrer. **Voir la fiche** actualise aussi la liste.
 7. Cliquer sur **Supprimer** et vérifier le nom et l’e-mail. Annuler ou confirmer la suppression définitive. Si la fiche a changé, il faut la relire et confirmer à nouveau.
 
+**P99 navigateur** — Dans « Sous le capot », cliquer sur **Lancer 100 lectures**. La série lit la liste sans modifier les fiches ni remplacer le dernier trajet. Elle s’arrête à la première erreur, au clic sur **Arrêter** ou à la fermeture du volet. Le p99 est la 99ᵉ durée triée des 100 dernières réponses. Recharger la page efface les mesures et la lecture initiale relance le compteur.
+
 Les durées en millisecondes se recouvrent. Angular mesure l’aller-retour, Nginx le traitement jusqu’aux en-têtes et Spring Boot le traitement avant écriture de la réponse. La durée PostgreSQL additionne les accès mesurés depuis Java. Une étape sans mesure reste grisée. Le volet ne lit pas les journaux Docker.
 
 [Comment les composants communiquent](docs/choix-techniques.md#ouvrir-une-fiche-dans-angular)

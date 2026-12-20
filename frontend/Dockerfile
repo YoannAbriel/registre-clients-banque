@@ -5,7 +5,7 @@ COPY package*.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --no-fund --no-audit
 COPY angular.json tsconfig.json ./
 COPY src src
-RUN npm run build
+RUN node --test src/percentile.test.mjs && npm run build
 
 FROM nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
 RUN apk upgrade --no-cache

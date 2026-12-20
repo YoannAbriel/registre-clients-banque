@@ -1,6 +1,9 @@
 import { HttpErrorResponse, HttpHeaders, HttpResponse } from '@angular/common/http';
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 import { defer, finalize, Observable, tap } from 'rxjs';
+import { ajouter, p99 } from './percentile';
+
+export type Origine = 'normale' | 'verification' | 'demo';
 
 type Route =
   | 'GET /api/clients'
@@ -57,15 +60,23 @@ function mesures(entetes: HttpHeaders) {
 
 @Injectable({ providedIn: 'root' })
 export class Suivi {
+  private readonly durees = signal<number[]>([]);
+  readonly nombre = computed(() => this.durees().length);
+  readonly percentile = computed(() => p99(this.durees()));
   readonly ouvert = signal(false);
   readonly dernier = signal<Appel | undefined>(undefined);
 
-  observer<T>(route: Route, requete: Observable<HttpResponse<T>>) {
+  observer<T>(route: Route, requete: Observable<HttpResponse<T>>, origine: Origine = 'normale') {
     return defer(() => {
       const debut = performance.now();
       const enCours = { route, etat: 'En cours' };
-      this.dernier.set(enCours);
+      // Les lectures de démonstration alimentent la statistique sans masquer le dernier geste.
+      if (origine !== 'demo') this.dernier.set(enCours);
       const terminer = (reponse?: HttpResponse<T> | HttpErrorResponse) => {
+        const total = performance.now() - debut;
+        if (reponse && reponse.status > 0 && origine !== 'verification') {
+          this.durees.update((valeurs) => ajouter(valeurs, total));
+        }
         // Un appel annulé ou plus ancien ne doit pas écraser une réponse récente.
         if (this.dernier() !== enCours) return;
         const etat = !reponse
@@ -80,7 +91,7 @@ export class Suivi {
             reponse instanceof HttpErrorResponse &&
             reponse.status === 400 &&
             Number.isInteger(reponse.error?.ageMinimum),
-          total: performance.now() - debut,
+          total,
           ...(reponse?.headers && mesures(reponse.headers)),
         });
       };

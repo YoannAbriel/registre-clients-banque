@@ -122,6 +122,8 @@ try {
   await btn('Voir la liste').click();
   await page.locator('.row').waitFor();
   assert.equal(await page.locator('.row').count(), 1);
+  // Liste initiale, refus d’âge et création. Le rejeu et la relecture automatique sont exclus.
+  await volet.getByText('3 / 100 réponses', { exact: true }).waitFor();
   const client = await reponse.json();
   assert.ok((await page.locator('.row').innerText()).includes(client.email));
   await page.setViewportSize({ width: 360, height: 740 });

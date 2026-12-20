@@ -130,7 +130,7 @@ flowchart LR
 
 ## Comprendre le p99
 
-Parcours prévu au #19. Le compteur avance pour chaque réponse retenue, y compris un refus. Les contrôles de santé, les relectures de vérification, les animations et les appels sans réponse ne comptent pas.
+Le p99 mesure l’aller-retour côté navigateur. Le compteur avance pour chaque réponse retenue, y compris un refus. Les contrôles de santé, les relectures de vérification, les animations et les appels sans réponse ne comptent pas.
 
 ```mermaid
 flowchart LR
@@ -144,8 +144,10 @@ flowchart LR
 | --- | --- | --- |
 | Temps du navigateur | Représente l’attente de la réponse. | Inclut le réseau. |
 | Ajouter un p99 Spring Boot | Aide à situer une lenteur. | Certaines réponses n’ont pas de mesure serveur. |
-| 100 lectures de démonstration | Résultat reproductible sans modifier les fiches. | Décrit surtout la lecture de la liste. |
+| 100 lectures de démonstration | Atteindre le seuil sans modifier les fiches. | Décrit surtout la lecture de la liste. |
 | Actions courantes | Reflète l’usage de la session. | Le compteur peut rester sous 100. |
+| **Mémoire de la page** | Aucune durée conservée après rechargement. | Le compteur repart à zéro. |
+| Stockage de session | Résiste au rechargement. | Nécessite de gérer la remise à zéro. |
 
 **Vérifié dans Chrome** — Sur 100 lectures locales de la liste, médiane de 16,3 ms, p99 de 24,2 ms et maximum de 52,3 ms. Calcul à partir des durées affichées, hors de l’application. Les résultats varient selon la machine.
 
