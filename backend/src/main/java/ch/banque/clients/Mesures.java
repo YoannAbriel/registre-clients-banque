@@ -3,6 +3,7 @@ package ch.banque.clients;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.annotation.RequestScope;
 
@@ -34,6 +35,10 @@ class Mesures {
             T resultat = operation.get();
             etapes.add(duree("db", depart));
             return resultat;
+        } catch (DuplicateKeyException conflit) {
+            // PostgreSQL a répondu et refusé le doublon. La connexion fonctionne.
+            etapes.add(duree("db", depart));
+            throw conflit;
         } catch (RuntimeException erreur) {
             // Une tentative JDBC en échec ne prouve pas que PostgreSQL a exécuté la requête.
             etapes.add(duree("jdbc_error", depart));

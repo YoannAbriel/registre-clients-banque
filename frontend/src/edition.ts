@@ -144,6 +144,9 @@ export class Edition {
       this.demanderLecture(
         'La fiche a changé ou sa version est absente. Votre demande a été bloquée.',
       );
+    } else if (e.status === 503 && e.error?.annulationConfirmee === true) {
+      this.etat.set({ type: 'saisie' });
+      this.signaler('La base a annulé la demande. Vous pouvez réessayer.');
     } else if (e.status >= 400 && e.status < 500) {
       this.etat.set({ type: 'saisie' });
       if (e.status === 400 || e.status === 409) {
@@ -157,7 +160,7 @@ export class Edition {
         this.operation().type === 'suppression'
           ? 'Suppression non confirmée.'
           : 'Enregistrement non confirmé.';
-      this.demanderLecture(raison + ' Vérifiez les données avant de réessayer.');
+      this.demanderLecture(raison + ' Vérifiez les données sans renvoyer la demande.');
     }
   }
 
@@ -182,14 +185,16 @@ export class Edition {
       this.api.lister('verification').subscribe({
         next: (clients) => {
           const existe = clients.some((c) => c.email.toLowerCase() === saisie.email.toLowerCase());
-          this.etat.set({ type: 'saisie' });
           if (existe) {
+            this.etat.set({ type: 'saisie' });
             this.signaler(
               'Une fiche utilise déjà cette adresse. Consultez la liste avant de continuer.',
               'email',
             );
           } else {
-            this.signaler('Adresse absente de la liste. Vous pouvez réessayer.');
+            this.demanderLecture(
+              'Adresse absente pour le moment. La création peut être encore en cours. Vérifiez à nouveau dans quelques instants.',
+            );
           }
         },
         error: () => this.demanderLecture('Liste inaccessible. Réessayez la vérification.'),
@@ -198,7 +203,12 @@ export class Edition {
     }
     this.api.consulter(fiche.id, 'verification').subscribe({
       next: (recente) => {
-        if (this.operation().type === 'suppression') {
+        // Tant que la version reste identique, une écriture tardive reste possible.
+        if (recente.version === fiche.version) {
+          this.demanderLecture(
+            'Version inchangée. La demande peut être encore en cours. Vérifiez à nouveau dans quelques instants.',
+          );
+        } else if (this.operation().type === 'suppression') {
           this.fiche = recente;
           this.etat.set({ type: 'saisie' });
           this.cibler('annuler');

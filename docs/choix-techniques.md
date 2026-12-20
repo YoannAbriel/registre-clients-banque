@@ -289,3 +289,25 @@ Quand on clique sur « Ajouter », Angular envoie la fiche au **contrôleur** Ja
 | Angular 22 et Node.js 24.15 ou compatible | Construire les formulaires. Vérifier la [compatibilité](https://angular.dev/reference/versions) avant installation. |
 | JUnit et Testcontainers | Tester l’âge à date fixe, puis les requêtes sur PostgreSQL temporaire. |
 | [Server-Timing](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Server-Timing) et [Actuator](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html) | Transmettre les durées et vérifier la disponibilité des services. |
+
+## Quand l’enregistrement tarde (#21)
+
+```mermaid
+flowchart LR
+    A[Enregistrer] --> B{Réponse}
+    B -->|409| C[Corriger l’adresse]
+    B -->|Annulation confirmée| D[Autoriser un nouvel essai]
+    B -->|Réponse perdue| E[Relire sans renvoyer]
+    E -->|Résultat incertain| E
+    E -->|Changement visible| F[Comparer les données]
+```
+
+| Choix | Avantage | Limite |
+| --- | --- | --- |
+| Limiter les requêtes dans PostgreSQL | Une écriture bloquée est annulée sur le serveur. | La limite de 3 s par requête convient à cette petite démo locale. |
+| Attendre uniquement côté web | Un seul délai à régler. | Après 10 s, l’écran peut abandonner alors que la base travaille encore. |
+| Vérifier les 16 Kio dans Nginx et Java | Même limite si on contacte directement le serveur. | Deux réglages à maintenir ensemble, couverts par un test commun. |
+
+**Essai** — Un verrou de 12 s a bloqué une création, une modification et une suppression. PostgreSQL a annulé les trois demandes. Les fiches sont restées intactes.
+
+**À dire** — « Si je perds la réponse, je garde la saisie. Une liste encore vide ne prouve pas que la création a échoué. Je ne propose un nouvel envoi immédiat que si la base confirme l’annulation. »

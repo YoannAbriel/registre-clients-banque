@@ -105,6 +105,7 @@ recette_port=$(port recette)
 python3 tests/lecture.py "$dev_port" "$recette_port"
 dev_web="http://127.0.0.1:$(port dev web)"
 recette_web="http://127.0.0.1:$(port recette web)"
+python3 -B tests/limites.py "$dev_port" "$(port dev web)"
 node "$tmp/web/registre.mjs" "$dev_web" "$recette_web"
 node "$tmp/web/ajout.mjs" "$recette_web" "http://127.0.0.1:$recette_port"
 node "$tmp/web/sante.mjs" "$recette_web"
@@ -213,6 +214,17 @@ attendre_verrou() {
   echo "Verrou attendu absent" >&2
   exit 1
 }
+
+# Une demande qui dépasse le délai du serveur web ne doit pas aboutir plus tard.
+instantane="SELECT * FROM registre.client ORDER BY id"
+sql dev "$instantane" >"$tmp/avant-attente"
+sql dev "BEGIN; LOCK TABLE registre.client IN SHARE MODE; SELECT pg_sleep(12); COMMIT" >"$tmp/attente" &
+blocage=$!
+attendre_verrou "granted AND mode = 'ShareLock'"
+python3 -B tests/limites.py attente "$(port dev web)"
+wait "$blocage"
+sql dev "$instantane" >"$tmp/apres-attente"
+cmp "$tmp/avant-attente" "$tmp/apres-attente"
 
 # Le serveur lit la version courante puis attend la fin de la correction en base.
 sql dev "$(cat tests/correction.sql)" >"$tmp/correction" &
