@@ -12,25 +12,27 @@ class ClientService {
     private final ClientRepository clients;
     private final AgeMinimum age;
     private final Clock horloge;
+    private final Mesures mesures;
 
-    ClientService(ClientRepository clients, AgeMinimum age, Clock horloge) {
+    ClientService(ClientRepository clients, AgeMinimum age, Clock horloge, Mesures mesures) {
+        this.mesures = mesures;
         this.age = age;
         this.horloge = horloge;
         this.clients = clients;
     }
 
     Client creer(SaisieClient saisie) {
-        age.verifier(saisie.dateNaissance(), LocalDate.now(horloge));
-        return clients.inserer(saisie).orElseThrow(EmailDejaUtilise::new);
+        mesures.age(() -> age.verifier(saisie.dateNaissance(), LocalDate.now(horloge)));
+        return mesures.base(() -> clients.inserer(saisie)).orElseThrow(EmailDejaUtilise::new);
     }
 
     Client modifier(UUID id, String version, SaisieClient saisie) {
         Client lu = verifierVersion(id, version);
         if (!lu.dateNaissance().equals(saisie.dateNaissance())) {
-            age.verifier(saisie.dateNaissance(), LocalDate.now(horloge));
+            mesures.age(() -> age.verifier(saisie.dateNaissance(), LocalDate.now(horloge)));
         }
         try {
-            return clients.modifier(lu, saisie).orElseThrow(VersionPerimee::new);
+            return mesures.base(() -> clients.modifier(lu, saisie)).orElseThrow(VersionPerimee::new);
         } catch (DuplicateKeyException conflit) {
             // L’e-mail est la seule clé unique modifiable.
             throw new EmailDejaUtilise();
@@ -39,7 +41,7 @@ class ClientService {
 
     void supprimer(UUID id, String version) {
         Client lu = verifierVersion(id, version);
-        if (!clients.supprimer(lu)) throw new VersionPerimee();
+        if (!mesures.base(() -> clients.supprimer(lu))) throw new VersionPerimee();
     }
 
     private Client verifierVersion(UUID id, String version) {
@@ -50,11 +52,11 @@ class ClientService {
     }
 
     List<Client> lister() {
-        return clients.lister();
+        return mesures.base(() -> clients.lister());
     }
 
     Client consulter(UUID id) {
-        return clients.trouver(id).orElseThrow(ClientIntrouvable::new);
+        return mesures.base(() -> clients.trouver(id)).orElseThrow(ClientIntrouvable::new);
     }
 
     static class VersionManquante extends RuntimeException {}

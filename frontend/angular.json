@@ -14,7 +14,7 @@
             "index": "src/index.html",
             "tsConfig": "tsconfig.json",
             "assets": ["src/registre.svg"],
-            "styles": ["src/styles.css"],
+            "styles": ["src/styles.css", "src/creation.css"],
             "optimization": {
               "scripts": true,
               "styles": { "minify": true, "inlineCritical": false },

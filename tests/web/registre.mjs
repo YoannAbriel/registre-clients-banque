@@ -22,12 +22,40 @@ try {
   assert.equal((await page.request.post(dev + '/api/clients')).status(), 403);
   assert.equal((await page.request.get(dev + '/actuator/health')).status(), 404);
   const clients = await liste.json();
+  for (const client of clients) {
+    const ligne = await page.locator('#client-' + client.id).innerText();
+    for (const valeur of [
+      client.nom,
+      client.prenom,
+      client.email,
+      client.dateNaissance.split('-').reverse().join('.'),
+    ]) {
+      assert.ok(ligne.includes(valeur));
+    }
+  }
   const lina = clients.find((c) => c.email === 'lina.bleu@example.org');
+  const cible = dev + '/api/clients/' + lina.id;
+  assert.equal((await page.request.post(cible, { data: {} })).status(), 403);
+  assert.equal((await page.request.delete(cible)).status(), 403);
+  assert.equal(
+    (
+      await page.request.post(dev + '/api/clients', {
+        data: {},
+        headers: { 'Sec-Fetch-Site': 'cross-site' },
+      })
+    ).status(),
+    403,
+  );
   const reponse = page.waitForResponse(dev + '/api/clients/' + lina.id);
   await bleu.press('Enter');
   assert.equal((await reponse).status(), 200);
   await fiche.getByText('12.04.1998').waitFor();
   assert.match(await fiche.innerText(), /lina\.bleu@example\.org/);
+  await bouton('Sous le capot').click();
+  const suivi = page.locator('app-coulisses');
+  await suivi.getByText('GET /api/clients/{id}', { exact: true }).waitFor();
+  assert.ok(!(await suivi.innerText()).includes(lina.id));
+  await bouton('Sous le capot').click();
   await vert.click();
   await fiche.getByText('05.11.1989').waitFor();
   assert.ok(await bleu.isVisible());

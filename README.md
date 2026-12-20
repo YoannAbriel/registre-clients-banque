@@ -2,7 +2,7 @@
 
 Gérer les fiches d’une banque et suivre chaque requête d’Angular jusqu’à PostgreSQL.
 
-**État actuel** — Angular affiche la liste et ouvre une fiche. Spring Boot gère déjà les cinq opérations. Le volet technique reste une maquette.
+**État actuel** — Angular liste, consulte et crée les fiches. Spring Boot gère les cinq opérations. « Sous le capot » montre le dernier appel réel.
 
 ## Démarrer
 
@@ -34,6 +34,10 @@ Pour mettre à jour uniquement l’interface, exécuter `./banque build-web` pui
 1. Ouvrir [Développement](http://127.0.0.1:4200/) et cliquer sur chacune des deux Lina Morel. Comparer les e-mails et dates de naissance.
 2. Appuyer sur Échap pour revenir au nom choisi. Sous 768 pixels de large, la fiche occupe tout l’écran.
 3. Ouvrir [Recette](http://127.0.0.1:4201/). La liste est vide au premier démarrage.
+4. Cliquer sur **Ajouter un client** et ouvrir **Sous le capot**. Essayer Camille Aubert, `camille.test@example.org`, née le 01.05.2015. Avec le minimum par défaut, la demande s’arrête à Spring Boot.
+5. Corriger la date en 01.05.1994. Après confirmation, **Rejouer le trajet** anime les étapes sans réécrire la fiche. **Voir la liste** relit le registre trié sans recharger la page.
+
+Les durées en millisecondes se recouvrent. Angular mesure l’aller-retour, Nginx le traitement jusqu’aux en-têtes et Spring Boot le traitement avant écriture de la réponse. La durée PostgreSQL inclut l’accès depuis Java. Une étape sans mesure reste grisée. Le volet ne lit pas les journaux Docker.
 
 [Comment les composants communiquent](docs/choix-techniques.md#ouvrir-une-fiche-dans-angular)
 

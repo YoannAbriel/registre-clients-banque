@@ -32,6 +32,58 @@ flowchart LR
 
 **À dire** — « La liste indique quelle personne j’ai choisie. La page demande sa fiche à Spring Boot, puis transmet la réponse au composant qui l’affiche. »
 
+## Ajouter sans recharger la page
+
+Pour le #14, Yoann veut garder le formulaire et les coulisses utilisables ensemble. La grande carte masque le registre flouté. Fermer le volet garde les champs. Fermer la carte demande confirmation uniquement si les valeurs ont changé.
+
+Parcours de l’enregistrement. La page bloque un deuxième envoi pendant l’attente.
+
+```mermaid
+flowchart LR
+    F[Formulaire] -->|Quatre champs| P[Page Angular]
+    P -->|POST via Nginx| S[Spring Boot]
+    S -->|201 · Créé| A[Confirmation]
+    A -->|Fermer la carte| L[Relire la liste triée]
+    S -->|400 ou 409 · Refus| C[Garder la saisie et cibler le champ]
+    P -->|Réponse perdue| V[Vérifier la liste avant tout nouvel envoi]
+```
+
+| Option | Avantage | Limite |
+| --- | --- | --- |
+| **Carte et volet dans la même fenêtre** | On suit la demande en bas pendant la saisie. | Sur mobile, les champs doivent défiler indépendamment du volet. |
+| Panneau de droite | La liste reste consultable. | Moins de largeur pour le formulaire et risque de quitter la saisie par erreur. |
+| [Formulaire réactif](https://angular.dev/guide/forms) | Le code suit les champs, les erreurs et les modifications. Facile à tester et à réutiliser au #15. | Plus de code au départ. |
+| Règles dans le HTML | Rapide pour quatre champs. | Les tests des corrections dépendent davantage de l’écran. |
+| Relire la liste après création | PostgreSQL garde la main sur le tri des noms accentués. | Un appel de plus. Si la lecture échoue, proposer de la relancer sans recréer le client. |
+| Insérer la réponse dans la liste locale | Affichage immédiat après confirmation. | Angular doit reproduire le tri du serveur. |
+
+**Vérifié côté serveur** — Deux envois simultanés avec la même adresse créent une seule fiche. Les tests sur bases temporaires passent aussi avec les seuils de 18 et 21 ans.
+
+**Après succès** — La confirmation reste au-dessus du volet. Fermer la carte déclenche la lecture de la liste. Si la réponse de création se perd, le bouton de vérification recherche l’adresse sans renvoyer la création.
+
+**À dire** — « Le formulaire garde la saisie. La page envoie les quatre champs. Si le serveur refuse l’adresse, je peux la corriger sans tout retaper. »
+
+## Suivre le dernier appel
+
+```mermaid
+flowchart LR
+    A[Angular] --> N[Nginx]
+    N --> S[Spring Boot]
+    S -->|Si nécessaire| B[(PostgreSQL)]
+    S -->|Server-Timing| N
+    N -->|Réponse et durée du proxy| A
+    A -->|Mesures en mémoire| V[Rejeu local]
+```
+
+| Option | Avantage | Limite |
+| --- | --- | --- |
+| **Mesures dans la réponse** | Un appel suffit. Chaque demande a son propre chronomètre. | Les étapes internes arrivent avec la réponse. Une coupure peut les masquer. |
+| Flux d’événements séparé | Suivre une opération longue en direct | Il faut relier chaque événement au bon appel et gérer les reconnexions. |
+
+**Vérifié** — En recette temporaire, le refus d’âge indique que la base n’a pas été sollicitée. Un doublon confirme son intervention. Rejouer ne déclenche aucun appel.
+
+**À dire** — « La demande part en direct. Au retour, je ralentis l’animation pour rendre visibles les étapes mesurées. Le temps d’accès à PostgreSQL inclut le trajet depuis Java. »
+
 ## Modifier et supprimer
 
 ```mermaid
