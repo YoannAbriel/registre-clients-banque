@@ -13,7 +13,7 @@
 
 ## Création et coulisses des tickets #14 et #17
 
-Le 20 décembre 2026 sur Mac ARM64, `npm audit` et Trivy ne signalent rien sur le verrouillage Angular après ajout de Forms 22.3.4 et Standard Schema 1.1.0. Les images conservent 5 alertes côté web et 6 côté Java. Refaire les contrôles avant remise.
+Le 20 décembre 2026 sur Mac ARM64, `npm audit` et Trivy ne signalent rien sur le verrouillage Angular avec Forms 22.3.4, Standard Schema 1.1.0 et Zod 4.6.7. Les images conservent 5 alertes côté web et 6 côté Java. Refaire les contrôles avant remise.
 
 Nginx autorise en plus la création JSON sur `/api/clients`, avec une limite de 16 Kio. Aucune relance automatique de l’écriture. Le volet garde en mémoire uniquement la route générique, l’état et les mesures du dernier appel. Il fonctionne sans accès au moteur Docker.
 

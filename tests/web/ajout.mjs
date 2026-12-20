@@ -25,6 +25,13 @@ try {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto(web);
   await btn('Ajouter un client').click();
+  // Chrome conserve un jour ou un mois isolé tout en renvoyant une valeur vide.
+  const naissance = champ('Date de naissance');
+  await naissance.focus();
+  await page.keyboard.type('12');
+  assert.ok(await naissance.evaluate((e) => e.validity.badInput && e.value === ''));
+  await btn('Annuler').click();
+  await btn('Continuer la saisie').click();
   await remplir('test.ajout@example.org', '2015-02-03');
   await btn('Sous le capot').click();
   // Les trois câbles s’allument successivement pour la lecture initiale.
@@ -59,6 +66,12 @@ try {
   await btn('Enregistrer').dblclick();
   const reponse = await creation;
   assert.equal(reponse.status(), 201);
+  assert.deepEqual(reponse.request().postDataJSON(), {
+    nom: 'Aubert',
+    prenom: 'Camille',
+    email: 'test.ajout@example.org',
+    dateNaissance: '1994-06-17',
+  });
   assert.match(
     reponse.headers()['server-timing'],
     /^spring;dur=[\d.]+, age;dur=[\d.]+, db;dur=[\d.]+$/,

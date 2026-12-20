@@ -94,7 +94,10 @@ export class Ajout {
 
   fermer() {
     if (this.occupe()) return;
-    const modifie = Object.values(this.formulaire.getRawValue()).some((v) => v !== '');
+    // Une date incomplète peut rester visible alors que sa valeur Angular est vide.
+    const date = this.carte().nativeElement.querySelector<HTMLInputElement>('input[type=date]');
+    const modifie =
+      date?.validity.badInput || Object.values(this.formulaire.getRawValue()).some((v) => v !== '');
     if (this.etat().type !== 'cree' && modifie) this.confirmation().nativeElement.showModal();
     else this.sortir();
   }
