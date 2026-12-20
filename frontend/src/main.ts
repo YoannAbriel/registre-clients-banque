@@ -1,5 +1,12 @@
 import { HttpClient, HttpErrorResponse, provideHttpClient } from '@angular/common/http';
-import { afterNextRender, Component, inject, Injector, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectorRef,
+  Component,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
 import { Edition, Operation, Retour } from './edition';
@@ -18,6 +25,7 @@ type Lecture<T> = { etat: 'attente' | 'panne' } | { etat: 'succes'; valeur: T };
 })
 class Registre {
   private readonly injector = inject(Injector);
+  private readonly vue = inject(ChangeDetectorRef);
   private readonly api = inject(ClientsApi);
   private lectureListe?: Subscription;
   private lectureFiche?: Subscription;
@@ -95,6 +103,8 @@ class Registre {
   retour(resultat: Retour) {
     const operation = this.operation();
     this.operation.set(null);
+    // Retirer la carte fermée avant qu’Entrée ne puisse réactiver le même bouton.
+    this.vue.detectChanges();
     // Préserver le dernier appel dans le volet jusqu’à la sortie de la carte.
     if (resultat.actualiser) {
       this.actualiser(false, resultat.ouvrir);

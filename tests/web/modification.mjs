@@ -43,6 +43,17 @@ async function creer(email) {
   return id;
 }
 
+async function rouvrirAuClavier(page) {
+  await bouton(page, 'Modifier').press('Enter');
+  for (let i = 0; i < 5; i++) {
+    await page.locator('#nom:focus').waitFor();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Enter');
+    await carte(page).getByLabel('Nom', { exact: true }).waitFor();
+  }
+  await bouton(page, 'Annuler').click();
+}
+
 async function choisirAutreValeur(id) {
   const page = await ouvrir(id);
   const url = liste + '/' + id;
@@ -147,6 +158,13 @@ async function reponsesPerdues(id) {
     .waitFor();
   await page.locator('#client-' + id).click();
   await bouton(page, 'Supprimer').click();
+  await page.route(url, (route) => route.fulfill({ status: 503 }), { times: 1 });
+  await bouton(page, 'Supprimer définitivement').click();
+  await carte(page)
+    .getByText(/Suppression non confirmée/)
+    .waitFor();
+  await bouton(page, 'Relire la fiche').click();
+  await bouton(page, 'Supprimer définitivement').waitFor();
   await couperApresEcriture();
   const suppression = requetes.length;
   await bouton(page, 'Supprimer définitivement').click();
@@ -166,6 +184,7 @@ try {
   const a = await ouvrir(id);
   const b = await ouvrir(id);
   const avant = requetes.length;
+  await rouvrirAuClavier(a);
   await bouton(a, 'Modifier').click();
   assert.equal(await champ(a, 'Date de naissance').inputValue(), '1994-03-02');
   await bouton(a, 'Annuler').click();
@@ -198,7 +217,14 @@ try {
   await bouton(a, 'Voir la fiche').waitFor();
   assert.deepEqual(requetes.slice(avant), ['PUT', 'PUT']);
   assert.match(await volet(a).innerText(), /PUT \/api\/clients\/\{id\}/);
-  assert.match(await volet(a).innerText(), /2 accès/);
+  const mesures = [...reponse.headers()['server-timing'].matchAll(/db;dur=([\d.]+)/g)];
+  assert.equal(mesures.length, 2);
+  const cumul = Number(mesures[0][1]) + Number(mesures[1][1]);
+  const attendu = new Intl.NumberFormat('fr-CH', { maximumFractionDigits: 3 }).format(cumul);
+  assert.equal(
+    await volet(a).locator('[data-etape="db"] small').innerText(),
+    '2 accès · ' + attendu + ' ms',
+  );
   assert.ok(!(await volet(a).innerText()).includes(id));
   await bouton(a, 'Voir la fiche').click();
   await a.locator('aside').getByText(nouvelle).waitFor();

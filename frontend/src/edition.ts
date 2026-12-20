@@ -143,9 +143,11 @@ export class Edition {
       }
     } else {
       // Une réponse perdue peut cacher une écriture réussie.
-      this.demanderLecture(
-        'Réponse non reçue. Vérifiez les données enregistrées avant de réessayer.',
-      );
+      const raison =
+        this.operation().type === 'suppression'
+          ? 'Suppression non confirmée.'
+          : 'Enregistrement non confirmé.';
+      this.demanderLecture(raison + ' Vérifiez les données avant de réessayer.');
     }
   }
 
@@ -169,9 +171,7 @@ export class Edition {
     if (!fiche) {
       this.api.lister().subscribe({
         next: (clients) => {
-          const existe = clients.some(
-            (c) => c.email.toLowerCase() === saisie.email.toLowerCase(),
-          );
+          const existe = clients.some((c) => c.email.toLowerCase() === saisie.email.toLowerCase());
           this.etat.set({ type: 'saisie' });
           if (existe) {
             this.signaler(

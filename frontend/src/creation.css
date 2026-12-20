@@ -579,9 +579,6 @@ dialog button:focus-visible,
   color: var(--faint);
   margin-top: 10px;
 }
-.probleme {
-  margin-top: 16px;
-}
 .comparaison fieldset {
   padding: 0;
   border: none;
