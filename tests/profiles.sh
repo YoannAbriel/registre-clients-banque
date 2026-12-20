@@ -177,11 +177,6 @@ for action in rotate reset; do
 done
 echo "OK — rotation et récupération après perte du fichier, anciens accès refusés."
 
-# Une suppression volontaire ne doit pas être annulée par le prochain démarrage.
-sql dev "DELETE FROM registre.client"
-compose dev restart api
-compose dev up -d --no-build --no-recreate --wait --wait-timeout 90
-python3 tests/lecture.py vide "$(port dev)"
 # Attendre la prise du verrou puis une vraie lecture en attente avant de couper.
 attendre_verrou() {
   tentative=0
@@ -197,6 +192,18 @@ attendre_verrou() {
   exit 1
 }
 
+# Le serveur lit la version courante puis attend la fin de la correction en base.
+sql dev "$(cat tests/correction.sql)" >"$tmp/correction" &
+correction=$!
+attendre_verrou "granted AND mode = 'RowExclusiveLock'"
+python3 -B tests/modification.py suppression "$(port dev)"
+wait "$correction"
+
+# Une suppression volontaire ne doit pas être annulée par le prochain démarrage.
+sql dev "DELETE FROM registre.client"
+compose dev restart api
+compose dev up -d --no-build --no-recreate --wait --wait-timeout 90
+python3 tests/lecture.py vide "$(port dev)"
 dev_port=$(port dev)
 sql dev "BEGIN; LOCK TABLE registre.client IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(45)" >"$tmp/verrou" 2>&1 &
 verrou=$!

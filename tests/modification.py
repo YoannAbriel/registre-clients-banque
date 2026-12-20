@@ -116,7 +116,33 @@ def concurrence(dev):
     print("OK — une seule modification sur deux envois simultanés.")
 
 
+def suppression_en_attente(dev):
+    numero = next(c["id"] for c in get(dev) if c["email"] == "zoe@example.org")
+    fiche, version = ouvrir(dev, numero)
+    refus = appel(dev, "DELETE", numero, version)
+    verifier_erreur(refus, 412, None)
+    assert get(dev, "/" + numero) == dict(fiche, nom="Corrigé")
+    print("OK — une correction validée pendant la suppression est préservée.")
+
+
+def format_refuse(dev):
+    avant = get(dev)
+    requete = Request(f"http://127.0.0.1:{dev}/api/clients/marqueur@example.org",
+                      method="PUT", data=b"texte", headers={"Content-Type": "text/plain"})
+    try:
+        with urlopen(requete, timeout=12):
+            raise AssertionError("Format incorrect accepté")
+    except HTTPError as erreur:
+        with erreur:
+            verifier_erreur((erreur.code, erreur.headers, json.load(erreur)), 415, None)
+    assert get(dev) == avant
+
+
 if __name__ == "__main__":
-    homonymes(*sys.argv[1:])
-    seuil_releve(sys.argv[2])
-    concurrence(sys.argv[1])
+    if sys.argv[1] == "suppression":
+        suppression_en_attente(sys.argv[2])
+    else:
+        homonymes(*sys.argv[1:])
+        seuil_releve(sys.argv[2])
+        concurrence(sys.argv[1])
+        format_refuse(sys.argv[1])
