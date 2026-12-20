@@ -16,6 +16,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      CLIENTS_AGE_MINIMUM: ${BANQUE_AGE_MINIMUM-18}
       SPRING_PROFILES_ACTIVE: ${BANQUE_ENV}
     secrets:
       - source: app_password

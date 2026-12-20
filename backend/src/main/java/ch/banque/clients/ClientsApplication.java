@@ -1,5 +1,7 @@
 package ch.banque.clients;
 
+import java.time.Clock;
+import java.time.ZoneId;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.slf4j.Logger;
@@ -19,6 +21,11 @@ public class ClientsApplication {
         SpringApplication application = new SpringApplication(ClientsApplication.class);
         application.addInitializers(context -> Profil.unique(context.getEnvironment().getActiveProfiles()));
         application.run(args);
+    }
+
+    @Bean
+    Clock horloge() {
+        return Clock.system(ZoneId.of("Europe/Zurich"));
     }
 
     // Avant l’ouverture du serveur, interroger la base réellement connectée.
