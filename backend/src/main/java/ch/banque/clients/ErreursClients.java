@@ -6,11 +6,18 @@ import org.springframework.dao.TransientDataAccessResourceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice(assignableTypes = ClientController.class)
 class ErreursClients {
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    ProblemDetail formatRefuse() {
+        return erreur(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Format non pris en charge",
+                "Envoyez la fiche au format JSON avec le type application/json.");
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ProblemDetail illisible() {
         return erreur(HttpStatus.BAD_REQUEST, "Fiche incorrecte", "Vérifiez le format JSON.");
@@ -22,6 +29,18 @@ class ErreursClients {
         if (refus.champ != null) probleme.setProperty("champ", refus.champ);
         if (refus.ageMinimum != null) probleme.setProperty("ageMinimum", refus.ageMinimum);
         return probleme;
+    }
+
+    @ExceptionHandler(ClientService.VersionManquante.class)
+    ProblemDetail versionManquante() {
+        return erreur(HttpStatus.PRECONDITION_REQUIRED, "Version requise",
+                "Ouvrez la fiche et renvoyez sa version dans If-Match.");
+    }
+
+    @ExceptionHandler(ClientService.VersionPerimee.class)
+    ProblemDetail versionPerimee() {
+        return erreur(HttpStatus.PRECONDITION_FAILED, "Version incorrecte",
+                "Relisez la fiche avant de la modifier ou de la supprimer.");
     }
 
     @ExceptionHandler(ClientService.EmailDejaUtilise.class)

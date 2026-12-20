@@ -2,7 +2,7 @@
 
 Gérer les fiches d’une banque et suivre chaque requête d’Angular jusqu’à PostgreSQL.
 
-**État actuel** — Spring Boot liste, consulte et crée les fiches. La modification, la suppression et Angular viendront ensuite. Les maquettes restent indépendantes.
+**État actuel** — Les cinq opérations fonctionnent dans Spring Boot. Angular viendra ensuite. Les maquettes restent indépendantes.
 
 ## Démarrer
 
@@ -50,6 +50,26 @@ La réponse `201` fournit la fiche et son adresse dans `Location`. Répéter ave
 Par défaut, le minimum est de 18 ans. Pour tester à 21 ans, lancer `BANQUE_AGE_MINIMUM=21 ./banque dev up`. Repasser à 18 avec `./banque dev up` sans cette variable. Le réglage vaut pour le lancement courant. Le jour est celui de Zurich. Pour une naissance le 29 février, le seuil est atteint le 1er mars hors année bissextile.
 
 `./tests/verify.sh` lance les tests unitaires lors de la compilation et les essais HTTP sur deux bases temporaires. Ne jamais utiliser de données réelles.
+
+## Modifier et supprimer une fiche
+
+Pour la Camille fictive créée ci-dessus, remplacer `ID` par son identifiant. Ouvrir sa fiche avec `curl -i` et copier la valeur de `ETag`, guillemets doubles compris, à la place de `"VERSION"`.
+
+```sh
+fiche='http://127.0.0.1:8080/api/clients/ID'
+curl -i "$fiche"
+version='"VERSION"'
+curl -i -X PUT "$fiche" -H "If-Match: $version" -H 'Content-Type: application/json' \
+  -d '{"nom":"Aubert","prenom":"Camille","email":"camille.test@example.org","dateNaissance":"1994-06-17"}'
+```
+
+La modification renvoie `200`. Répéter avec la même version donne `412`. Relire la fiche, vérifier son contenu et affecter la nouvelle valeur à `version` avant de la supprimer.
+
+```sh
+curl -i -X DELETE "$fiche" -H "If-Match: $version"
+```
+
+La suppression est définitive (`204`). L’e-mail redevient disponible. [Pourquoi vérifier la version](docs/choix-techniques.md#modifier-et-supprimer).
 
 ## Mots de passe locaux
 
