@@ -19,6 +19,7 @@ compose() {
 
 cleanup() {
   failed=0
+  if [ "${suspendue:-0}" = 1 ]; then compose dev unpause db || failed=1; fi
   for profile in dev recette; do
     BANQUE_ENV="$profile" docker compose --env-file /dev/null -p "$project-$profile" \
       -f "$tmp/compose.yaml" -f "$tmp/compose.profils.yaml" down -v || failed=1
@@ -105,6 +106,7 @@ recette_port=$(port recette)
 python3 tests/lecture.py "$dev_port" "$recette_port"
 dev_web="http://127.0.0.1:$(port dev web)"
 recette_web="http://127.0.0.1:$(port recette web)"
+python3 -B tests/limites.py "$dev_port" "$(port dev web)"
 node "$tmp/web/registre.mjs" "$dev_web" "$recette_web"
 node "$tmp/web/ajout.mjs" "$recette_web" "http://127.0.0.1:$recette_port"
 node "$tmp/web/sante.mjs" "$recette_web"
@@ -214,12 +216,42 @@ attendre_verrou() {
   exit 1
 }
 
+# Une demande qui dépasse le délai du serveur web ne doit pas aboutir plus tard.
+instantane="SELECT * FROM registre.client ORDER BY id"
+sql dev "$instantane" >"$tmp/avant-attente"
+sql dev "BEGIN; LOCK TABLE registre.client IN SHARE MODE; SELECT pg_sleep(12); COMMIT" >"$tmp/attente" &
+blocage=$!
+attendre_verrou "granted AND mode = 'ShareLock'"
+python3 -B tests/limites.py attente "$(port dev web)"
+wait "$blocage"
+sql dev "$instantane" >"$tmp/apres-attente"
+cmp "$tmp/avant-attente" "$tmp/apres-attente"
+
 # Le serveur lit la version courante puis attend la fin de la correction en base.
 sql dev "$(cat tests/correction.sql)" >"$tmp/correction" &
 correction=$!
 attendre_verrou "granted AND mode = 'RowExclusiveLock'"
 python3 -B tests/modification.py suppression "$(port dev)"
 wait "$correction"
+
+# Sans réponse du serveur, le pilote doit aussi limiter l’attente sur un canal ouvert.
+dev_web_port=$(port dev web)
+curl -fsS "http://127.0.0.1:$dev_web_port/api/clients" >/dev/null
+suspendue=1
+compose dev pause db
+python3 -B tests/limites.py suspension "$dev_web_port"
+compose dev unpause db
+suspendue=0
+# Après la suspension, Compose peut encore voir le dernier échec de la sonde.
+tentative=0
+until [ "$(compose dev ps --format '{{.Health}}' db)" = healthy ]; do
+  tentative=$((tentative + 1))
+  if [ "$tentative" -ge 20 ]; then
+    echo "PostgreSQL ne répond pas après la suspension." >&2
+    exit 1
+  fi
+  sleep 1
+done
 
 # Une suppression volontaire ne doit pas être annulée par le prochain démarrage.
 sql dev "DELETE FROM registre.client"

@@ -1,6 +1,8 @@
 package ch.banque.clients;
 
 import java.net.URI;
+import java.sql.SQLException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.TransientDataAccessResourceException;
 import org.springframework.http.HttpStatus;
@@ -16,6 +18,12 @@ class ErreursClients {
     ProblemDetail formatRefuse() {
         return erreur(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Format non pris en charge",
                 "Envoyez la fiche au format JSON avec le type application/json.");
+    }
+
+    @ExceptionHandler(LimiteFiche.FicheTropGrande.class)
+    ProblemDetail tropGrande() {
+        return erreur(HttpStatus.valueOf(413), "Fiche trop volumineuse",
+                "Limitez la fiche à 16 Kio.");
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -63,7 +71,19 @@ class ErreursClients {
 
     @ExceptionHandler({DataAccessResourceFailureException.class, TransientDataAccessResourceException.class})
     ProblemDetail indisponible() {
-        return erreur(HttpStatus.SERVICE_UNAVAILABLE, "Base indisponible", "Réessayez dans quelques instants.");
+        return erreur(HttpStatus.SERVICE_UNAVAILABLE, "Base indisponible", "Vérifiez les données avant tout nouvel envoi.");
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    ProblemDetail erreurBase(DataAccessException erreur) {
+        // Seul PostgreSQL peut confirmer l’annulation (SQLSTATE query_canceled).
+        if (erreur.getMostSpecificCause() instanceof SQLException sql && "57014".equals(sql.getSQLState())) {
+            ProblemDetail probleme = erreur(HttpStatus.SERVICE_UNAVAILABLE, "Demande annulée",
+                    "Le délai est dépassé. La base a annulé la demande.");
+            probleme.setProperty("annulationConfirmee", true);
+            return probleme;
+        }
+        return inattendue();
     }
 
     @ExceptionHandler(RuntimeException.class)

@@ -69,7 +69,13 @@
             @if (appel.ageRefuse) {
               <span>Âge refusé · {{ duree(appel.age) }} · Vérifiez la date de naissance</span>
             } @else if (appel.age !== undefined) { <span>Contrôle d’âge · {{ duree(appel.age) }}</span> }
-            @if (appel.tentative !== undefined) { <span>Accès à la base en échec · {{ duree(appel.tentative) }} · Réessayez plus tard</span> }
+            @if (appel.doublon) {
+              <span>Adresse déjà utilisée · Choisissez une autre adresse</span>
+            } @else if (appel.annulationConfirmee) {
+              <span>Délai dépassé · Demande annulée par la base</span>
+            } @else if (appel.tentative !== undefined) {
+              <span>Accès à la base en échec · {{ duree(appel.tentative) }}</span>
+            }
             @if (appel.total !== undefined) {
               <button class="replay" (click)="suivi.rejouer()">Rejouer le trajet</button>
             }

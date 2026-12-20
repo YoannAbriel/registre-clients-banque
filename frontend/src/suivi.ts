@@ -20,6 +20,8 @@ interface Appel {
   spring?: number;
   age?: number;
   ageRefuse?: boolean;
+  doublon?: boolean;
+  annulationConfirmee?: boolean;
   db?: number;
   acces?: number;
   tentative?: number;
@@ -87,6 +89,11 @@ export class Suivi {
         this.dernier.set({
           route,
           etat,
+          doublon: reponse?.status === 409,
+          annulationConfirmee:
+            reponse instanceof HttpErrorResponse &&
+            reponse.status === 503 &&
+            reponse.error?.annulationConfirmee === true,
           ageRefuse:
             reponse instanceof HttpErrorResponse &&
             reponse.status === 400 &&

@@ -76,6 +76,8 @@ curl -i http://127.0.0.1:8080/api/clients \
   -d '{"nom":"Aubert","prenom":"Camille","email":"camille@example.org","dateNaissance":"1994-06-17"}'
 ```
 
+Une fiche JSON est limitée à 16 Kio, via Nginx comme en accès direct. Au-delà, le serveur répond `413`. En cas de délai dépassé, seule une réponse `503` avec `annulationConfirmee` à vrai permet de réessayer immédiatement. Si la réponse se perd, vérifier les données avant toute nouvelle tentative.
+
 La réponse `201` fournit la fiche et son adresse dans `Location`. Répéter avec une autre casse donne `409`. Une saisie incorrecte donne `400` et précise le champ si possible. Le serveur attribue l’identifiant. La démo accepte les adresses usuelles en caractères ASCII avec un domaine contenant un point.
 
 Par défaut, le minimum est de 18 ans. Pour tester à 21 ans, lancer `BANQUE_AGE_MINIMUM=21 ./banque dev up`. Repasser à 18 avec `./banque dev up` sans cette variable. Le réglage vaut pour le lancement courant. Le jour est celui de Zurich. Pour une naissance le 29 février, le seuil est atteint le 1er mars hors année bissextile.

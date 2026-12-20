@@ -141,14 +141,22 @@ async function reponsesPerdues(id) {
   await page.locator('input[type=date]:focus[aria-invalid=true]').waitFor();
   assert.equal(await champ(page, 'Nom').inputValue(), ' Aubert ');
   await champ(page, 'Date de naissance').fill(initial.dateNaissance);
+  const ancienne = await api.get(url);
   await couperApresEcriture();
   const debut = requetes.length;
   await bouton(page, 'Enregistrer').click();
+  await bouton(page, 'Comparer les versions').waitFor();
+  // La première relecture ne voit pas encore la modification.
+  await page.route(url, (route) => route.fulfill({ response: ancienne }), { times: 1 });
+  await bouton(page, 'Comparer les versions').click();
+  await carte(page).getByText(/encore en cours/).waitFor();
+  assert.equal(await bouton(page, 'Enregistrer').count(), 0);
+  assert.equal(await champ(page, 'Nom').inputValue(), ' Aubert ');
   await bouton(page, 'Comparer les versions').click();
   await carte(page)
     .getByText(/correspond déjà/)
     .waitFor();
-  assert.deepEqual(requetes.slice(debut), ['PUT', 'GET']);
+  assert.deepEqual(requetes.slice(debut), ['PUT', 'GET', 'GET']);
   assert.equal((await (await api.get(url)).json()).nom, 'Aubert');
   await bouton(page, 'Reprendre la correction').click();
   await bouton(page, 'Annuler').click();
@@ -165,7 +173,11 @@ async function reponsesPerdues(id) {
     .getByText(/Suppression non confirmée/)
     .waitFor();
   await bouton(page, 'Relire la fiche').click();
-  await bouton(page, 'Supprimer définitivement').waitFor();
+  await carte(page).getByText(/encore en cours/).waitFor();
+  assert.equal(await bouton(page, 'Supprimer définitivement').count(), 0);
+  await bouton(page, 'Annuler').click();
+  await page.locator('#client-' + id).click();
+  await bouton(page, 'Supprimer').click();
   await couperApresEcriture();
   const suppression = requetes.length;
   await bouton(page, 'Supprimer définitivement').click();
@@ -221,6 +233,9 @@ try {
   await bouton(a, 'Enregistrer').click();
   await a.locator('input[type=email]:focus[aria-invalid=true]').waitFor();
   assert.match(await volet(a).innerText(), /HTTP 409/);
+  assert.match(await volet(a).innerText(), /Adresse déjà utilisée/);
+  assert.match(await volet(a).innerText(), /2 accès/);
+  assert.doesNotMatch(await volet(a).innerText(), /en échec|Réessayez plus tard/);
   await champ(a, 'Nom').fill('Durand');
   await verifierErreurs(a, 'email');
   await champ(a, 'Adresse e-mail').fill(nouvelle);

@@ -134,6 +134,7 @@ try {
     .getByText('Cette adresse e-mail appartient déjà à une fiche.', { exact: true })
     .waitFor();
   await page.locator('input[type=email]:focus').waitFor();
+  assert.match(await volet.innerText(), /Adresse déjà utilisée/);
   assert.ok(
     await page.evaluate(() =>
       Array.from(document.querySelectorAll('dialog[open],form,.dock')).every(
@@ -151,6 +152,27 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('dialog.creation').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('dialog[open]').count(), 0);
+
+  // Une annulation explicite de PostgreSQL autorise une correction immédiate.
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await btn('Ajouter un client').click();
+  await remplir('attente@example.org', '1994-06-17');
+  await page.route(url, (route) => route.fulfill({
+    status: 503, json: { annulationConfirmee: true },
+  }), { times: 1 });
+  await btn('Enregistrer').click();
+  await page.getByText(/La base a annulé/).waitFor();
+  assert.equal(await champ('Adresse e-mail').inputValue(), 'attente@example.org');
+
+  // Un délai dépassé, suivi d’une liste sans cette adresse, ne prouve pas un échec.
+  await page.route(url, (route) => route.fulfill({ status: 504 }), { times: 1 });
+  await btn('Enregistrer').click();
+  await btn('Vérifier la liste').click();
+  await page.getByText(/encore en cours/).waitFor();
+  assert.equal(await btn('Enregistrer').count(), 0);
+  assert.equal(await champ('Adresse e-mail').inputValue(), 'attente@example.org');
+  await btn('Annuler').click();
+  await btn('Abandonner').click();
 
   // L’écriture aboutit, mais sa réponse ne parvient jamais au navigateur.
   await btn('Ajouter un client').click();
