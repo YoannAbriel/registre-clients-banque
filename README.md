@@ -34,7 +34,7 @@ Pour mettre à jour uniquement l’interface, exécuter `./banque build-web` pui
 1. Ouvrir [Développement](http://127.0.0.1:4200/) et cliquer sur chacune des deux Lina Morel. Comparer les e-mails et dates de naissance.
 2. Appuyer sur Échap pour revenir au nom choisi. Sous 768 pixels de large, la fiche occupe tout l’écran.
 3. Ouvrir [Recette](http://127.0.0.1:4201/). La liste est vide au premier démarrage.
-4. Cliquer sur **Ajouter un client** et ouvrir **Sous le capot**. Essayer Camille Aubert, `camille.test@example.org`, née le 01.05.2015. Avec le minimum par défaut, la demande s’arrête à Spring Boot.
+4. Cliquer sur **Ajouter un client** et ouvrir **Sous le capot**. Essayer Camille Aubert, `camille.test@example.org`, née le 01.05.2015. Avec le minimum par défaut, la demande s’arrête à Spring Boot. PostgreSQL peut être « Disponible » et « Non sollicitée ». Cliquer sur **Vérifier maintenant** contrôle les services sans renvoyer la fiche.
 5. Corriger la date en 01.05.1994. Après confirmation, **Rejouer le trajet** anime les étapes sans réécrire la fiche. **Voir la liste** relit le registre trié sans recharger la page.
 6. Ouvrir la même fiche dans deux onglets. Modifier son e-mail dans le premier puis son prénom dans le second. Au refus, **Comparer les versions**, choisir les valeurs, **Reprendre la correction** et enregistrer. **Voir la fiche** actualise aussi la liste.
 7. Cliquer sur **Supprimer** et vérifier le nom et l’e-mail. Annuler ou confirmer la suppression définitive. Si la fiche a changé, il faut la relire et confirmer à nouveau.

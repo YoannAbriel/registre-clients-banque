@@ -103,6 +103,7 @@ dev_web="http://127.0.0.1:$(port dev web)"
 recette_web="http://127.0.0.1:$(port recette web)"
 node "$tmp/web/registre.mjs" "$dev_web" "$recette_web"
 node "$tmp/web/ajout.mjs" "$recette_web" "http://127.0.0.1:$recette_port"
+node "$tmp/web/sante.mjs" "$recette_web"
 node "$tmp/web/modification.mjs" "$recette_web"
 python3 -B tests/creation.py "$dev_port" "$recette_port"
 sql recette "INSERT INTO registre.client (nom, prenom, email, date_naissance)
@@ -226,6 +227,10 @@ compose dev stop db
 wait "$verrou" || :  # PostgreSQL interrompt la transaction pendant l'arrêt.
 wait "$lecture"
 python3 tests/lecture.py panne "$dev_port"
+# Seul le groupe PostgreSQL est visible par le navigateur.
+bilan=$(curl -sS --max-time 12 -o "$tmp/bilan" -w '%{http_code}' "http://127.0.0.1:$(port dev web)/api/sante")
+[ "$bilan" = 503 ] || exit 1
+python3 -c 'import json,sys; assert json.load(sys.stdin) == {"status":"DOWN"}' < "$tmp/bilan"
 compose dev logs api > "$tmp/panne"
 if grep -Eq '\.java:[0-9]+|org\.postgresql\.util\.PSQLException' "$tmp/panne"; then
   echo "Trace Java dans le journal pendant la panne" >&2

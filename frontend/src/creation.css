@@ -625,3 +625,46 @@ dialog button:focus-visible,
   margin: 0;
   accent-color: var(--accent);
 }
+
+.controle {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: #bdd2ed;
+  font-variant-numeric: tabular-nums;
+}
+.controle button {
+  border: 1px solid #486889;
+  border-radius: 7px;
+  padding: 6px 10px;
+  color: #edf4ff;
+}
+.controle button:hover {
+  background: #203958;
+}
+.dockhead {
+  flex-wrap: wrap;
+}
+.etat {
+  grid-column: 2;
+  font-size: 12px;
+  color: #c5d7ee;
+}
+.etat::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 5px;
+}
+.etat.ok {
+  color: #7ff1de;
+}
+.etat.alerte {
+  color: #ffb496;
+}

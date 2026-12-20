@@ -105,6 +105,29 @@ flowchart LR
 
 **À dire** — « La demande part en direct. Au retour, je ralentis l’animation pour rendre visibles les étapes mesurées. Le temps d’accès à PostgreSQL inclut le trajet depuis Java. »
 
+## Distinguer un refus d’une panne
+
+Dans « Sous le capot », une seule requête suffit. Spring Boot teste sa connexion à PostgreSQL et renvoie son état.
+
+```mermaid
+flowchart LR
+    A[Enregistrer] --> B[Dernier trajet]
+    C[Toutes les 10 secondes ou Vérifier maintenant] --> D{Spring Boot répond ?}
+    D -->|Oui| E[Lire le résultat du contrôle PostgreSQL]
+    D -->|Non| F[État de la base inconnu]
+```
+
+| Option | Avantage | Limite |
+| --- | --- | --- |
+| **États sur les icônes** | La carte garde sa place. | Séparer les libellés « Disponible » et « Non sollicitée ». |
+| Ligne séparée | L’état actuel se distingue du dernier trajet. | Moins de hauteur pour le formulaire. |
+| **Contrôle automatique et bouton** | Vérifier une reprise immédiatement, sans renvoyer la fiche. | Éviter deux contrôles simultanés. |
+| Automatique seul | Un bouton de moins. | Jusqu’à 10 secondes avant le prochain contrôle. |
+
+**Vérifié en recette jetable** — La création d’une fiche de mineur renvoie le même refus (400) avec PostgreSQL démarré ou arrêté. Base arrêtée, Spring Boot répond encore mais la lecture des fiches échoue (503).
+
+**À dire** — « Le trajet montre ce que mon clic a utilisé. Le contrôle indique ce qui répond à l’heure affichée. Si le serveur ne répond plus, je ne peux pas conclure que la base est en panne. »
+
 ## Modifier et supprimer
 
 ```mermaid

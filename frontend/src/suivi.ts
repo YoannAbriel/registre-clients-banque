@@ -16,6 +16,7 @@ interface Appel {
   proxy?: number;
   spring?: number;
   age?: number;
+  ageRefuse?: boolean;
   db?: number;
   acces?: number;
   tentative?: number;
@@ -75,6 +76,10 @@ export class Suivi {
         this.dernier.set({
           route,
           etat,
+          ageRefuse:
+            reponse instanceof HttpErrorResponse &&
+            reponse.status === 400 &&
+            Number.isInteger(reponse.error?.ageMinimum),
           total: performance.now() - debut,
           ...(reponse?.headers && mesures(reponse.headers)),
         });
