@@ -36,7 +36,21 @@ try {
   const lina = clients.find((c) => c.email === 'lina.bleu@example.org');
   const cible = dev + '/api/clients/' + lina.id;
   assert.equal((await page.request.post(cible, { data: {} })).status(), 403);
-  assert.equal((await page.request.delete(cible)).status(), 403);
+  // Les écritures ciblent une seule fiche et doivent fournir la version lue.
+  assert.equal((await page.request.delete(cible)).status(), 428);
+  const data = {
+    nom: lina.nom,
+    prenom: lina.prenom,
+    email: lina.email,
+    dateNaissance: lina.dateNaissance,
+  };
+  assert.equal((await page.request.put(cible, { data })).status(), 428);
+  assert.equal((await page.request.delete(dev + '/api/clients')).status(), 403);
+  assert.equal((await page.request.put(dev + '/api/clients', { data: {} })).status(), 403);
+  assert.equal((await page.request.put(cible, { data: 'texte' })).status(), 403);
+  const externe = { headers: { 'Sec-Fetch-Site': 'cross-site' } };
+  assert.equal((await page.request.delete(cible, externe)).status(), 403);
+  assert.equal((await page.request.put(cible, { ...externe, data: {} })).status(), 403);
   assert.equal(
     (
       await page.request.post(dev + '/api/clients', {

@@ -83,6 +83,12 @@
         </svg>
         <div class="ref">
           Fiche client
+          @if (detail.etat === 'succes') {
+            <button class="modifier" id="modifier" (click)="operation.set({type:'modification', fiche:detail.valeur})">
+              <svg aria-hidden="true"><path d="m4 14 10-10a2 2 0 0 1 3 3L7 17l-4 1zM12 6l3 3"/></svg>
+              Modifier
+            </button>
+          }
           <button id="fermer" class="close" aria-label="Fermer la fiche et revenir à la liste" (click)="fermer()">
             <svg aria-hidden="true"><use href="#close"/></svg>
           </button>
@@ -99,14 +105,13 @@
             <button class="action" (click)="ouvrir(id)">Réessayer</button>
           </div>
         }
-        @case ('succes') { <app-fiche [client]="detail.valeur" /> }
+        @case ('succes') { <app-fiche [client]="detail.valeur" (supprimer)="operation.set({type:'suppression', fiche:detail.valeur})" /> }
       }
     </aside>
   }
 </main>
-@if (ajout(); as etat) {
-  <app-ajout [etat]="etat" (envoyer)="enregistrer($event)" (verifier)="verifier($event)"
-    (autre)="ajouter()" (quitter)="quitterAjout()"/>
+@if (operation(); as action) {
+  <app-edition [operation]="action" (quitter)="retour($event)" />
 } @else {
   <app-coulisses/>
 }

@@ -2,7 +2,7 @@
 
 Gérer les fiches d’une banque et suivre chaque requête d’Angular jusqu’à PostgreSQL.
 
-**État actuel** — Angular liste, consulte et crée les fiches. Spring Boot gère les cinq opérations. « Sous le capot » montre le dernier appel réel.
+**État actuel** — Angular et Spring Boot gèrent les cinq opérations sur les fiches. « Sous le capot » montre le dernier appel réel.
 
 ## Démarrer
 
@@ -36,8 +36,10 @@ Pour mettre à jour uniquement l’interface, exécuter `./banque build-web` pui
 3. Ouvrir [Recette](http://127.0.0.1:4201/). La liste est vide au premier démarrage.
 4. Cliquer sur **Ajouter un client** et ouvrir **Sous le capot**. Essayer Camille Aubert, `camille.test@example.org`, née le 01.05.2015. Avec le minimum par défaut, la demande s’arrête à Spring Boot.
 5. Corriger la date en 01.05.1994. Après confirmation, **Rejouer le trajet** anime les étapes sans réécrire la fiche. **Voir la liste** relit le registre trié sans recharger la page.
+6. Ouvrir la même fiche dans deux onglets. Modifier son e-mail dans le premier puis son prénom dans le second. Au refus, **Comparer les versions**, choisir les valeurs, **Reprendre la correction** et enregistrer. **Voir la fiche** actualise aussi la liste.
+7. Cliquer sur **Supprimer** et vérifier le nom et l’e-mail. Annuler ou confirmer la suppression définitive. Si la fiche a changé, il faut la relire et confirmer à nouveau.
 
-Les durées en millisecondes se recouvrent. Angular mesure l’aller-retour, Nginx le traitement jusqu’aux en-têtes et Spring Boot le traitement avant écriture de la réponse. La durée PostgreSQL inclut l’accès depuis Java. Une étape sans mesure reste grisée. Le volet ne lit pas les journaux Docker.
+Les durées en millisecondes se recouvrent. Angular mesure l’aller-retour, Nginx le traitement jusqu’aux en-têtes et Spring Boot le traitement avant écriture de la réponse. La durée PostgreSQL additionne les accès mesurés depuis Java. Une étape sans mesure reste grisée. Le volet ne lit pas les journaux Docker.
 
 [Comment les composants communiquent](docs/choix-techniques.md#ouvrir-une-fiche-dans-angular)
 

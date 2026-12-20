@@ -551,3 +551,77 @@ dialog button:focus-visible,
     max-height: 32dvh;
   }
 }
+
+.comparaison .buttons,
+.buttons.confirmer {
+  justify-content: start;
+}
+.confirmer .helper {
+  order: 1;
+  margin: 0 0 0 auto;
+}
+.btn.danger {
+  background: #ac2929;
+  border-color: #ac2929;
+  color: white;
+}
+.btn.danger:hover {
+  background: #8e1d1d;
+}
+.identite {
+  overflow-wrap: anywhere;
+}
+.identite h3 {
+  margin: 0 0 4px;
+  font-size: 22px;
+}
+.identite p + p {
+  color: var(--faint);
+  margin-top: 10px;
+}
+.comparaison fieldset {
+  padding: 0;
+  border: none;
+  margin: 18px 0 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.comparaison legend {
+  font-weight: 650;
+  padding: 0 0 6px;
+}
+.comparaison label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--faint);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.comparaison label:has(:checked) {
+  color: #1643ad;
+  border-color: var(--accent);
+  background: #f0f6ff;
+}
+.comparaison strong {
+  white-space: pre-wrap;
+  display: block;
+  color: var(--deep);
+  font-size: 16px;
+  margin-top: 3px;
+}
+.comparaison input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}

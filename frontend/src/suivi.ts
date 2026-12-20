@@ -1,8 +1,13 @@
 import { HttpErrorResponse, HttpHeaders, HttpResponse } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
-import { defer, finalize, map, Observable, tap } from 'rxjs';
+import { defer, finalize, Observable, tap } from 'rxjs';
 
-type Route = 'GET /api/clients' | 'GET /api/clients/{id}' | 'POST /api/clients';
+type Route =
+  | 'GET /api/clients'
+  | 'POST /api/clients'
+  | 'GET /api/clients/{id}'
+  | 'PUT /api/clients/{id}'
+  | 'DELETE /api/clients/{id}';
 
 interface Appel {
   route: Route;
@@ -12,6 +17,7 @@ interface Appel {
   spring?: number;
   age?: number;
   db?: number;
+  acces?: number;
   tentative?: number;
   sansBase?: boolean;
 }
@@ -25,15 +31,24 @@ function millisecondes(valeur: string | null | undefined, facteur = 1) {
 // Liste fermée de mesures. Les URL réelles, corps et messages restent hors du volet.
 function mesures(entetes: HttpHeaders) {
   const etapes = new Map<string, number | undefined>();
+  let acces = 0;
   for (const entree of entetes.get('Server-Timing')?.split(',') ?? []) {
     const [nom, valeur] = entree.trim().split(';dur=');
-    etapes.set(nom, millisecondes(valeur));
+    const duree = millisecondes(valeur);
+    if (nom === 'db' && duree !== undefined) {
+      // Une écriture peut être précédée d’une lecture de contrôle.
+      acces++;
+      etapes.set(nom, (etapes.get(nom) ?? 0) + duree);
+    } else {
+      etapes.set(nom, duree);
+    }
   }
   return {
     proxy: millisecondes(entetes.get('X-Proxy-Seconds'), 1000),
     spring: etapes.get('spring'),
     age: etapes.get('age'),
     db: etapes.get('db'),
+    acces,
     sansBase: etapes.has('no_db'),
     tentative: etapes.get('jdbc_error'),
   };
@@ -67,10 +82,6 @@ export class Suivi {
       return requete.pipe(
         tap<HttpResponse<T>>({ next: terminer, error: (e: HttpErrorResponse) => terminer(e) }),
         finalize(() => terminer()),
-        map((reponse) => {
-          if (reponse.body === null) throw new Error('Réponse vide');
-          return reponse.body;
-        }),
       );
     });
   }

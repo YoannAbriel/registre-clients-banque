@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { Client, dateSuisse } from './clients';
 
 @Component({
@@ -22,11 +22,16 @@ import { Client, dateSuisse } from './clients';
     <div class="endbar">
       <svg aria-hidden="true"><use href="#key" /></svg>
       Réf. {{ client().id.slice(0, 8).toUpperCase() }}
+      <button class="supprimer" id="supprimer" (click)="supprimer.emit()">
+        <svg aria-hidden="true"><path d="M3 5h14M7 5V2h6v3M5 5l1 13h8l1-13M8 9v5m4-5v5" /></svg>
+        Supprimer
+      </button>
     </div>
   `,
 })
 export class Fiche {
   readonly client = input.required<Client>();
+  readonly supprimer = output<void>();
   readonly date = dateSuisse;
   readonly champs = [
     { cle: 'nom', nom: 'Nom', icone: 'user' },
