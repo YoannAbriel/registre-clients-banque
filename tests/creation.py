@@ -11,9 +11,9 @@ from zoneinfo import ZoneInfo
 from lecture import get
 
 
-def envoyer(port, corps):
+def envoyer(port, corps, accept="*/*"):
     requete = Request(f"http://127.0.0.1:{port}/api/clients", data=corps,
-                      headers={"Content-Type": "application/json"})
+                      headers={"Content-Type": "application/json", "Accept": accept})
     try:
         reponse = urlopen(requete, timeout=12)
     except HTTPError as erreur:
@@ -65,7 +65,7 @@ def verifier_creation(dev, recette):
     assert get(dev) == avant and get(recette) == []
 
     # Négocier la réponse avant l’insertion. Le même e-mail doit ensuite être accepté.
-    for format_refuse in ("text/plain", "application/xml"):
+    for format_refuse in ("text/plain", "application/xml", "application/json;charset=ISO-8859-1"):
         requete = Request(f"http://127.0.0.1:{dev}/api/clients", data=corps,
                           headers={"Content-Type": "application/json", "Accept": format_refuse})
         try:
@@ -76,12 +76,16 @@ def verifier_creation(dev, recette):
                 assert erreur.code == 406 and "Location" not in erreur.headers
         assert get(dev) == avant
 
-    code, entetes, client = creer(dev, dict(fiche, nom=" \u00a0D’Aubry\u202f "))
+    saisie = dict(fiche, nom=" \u00a0D’Aubry\u202f ")
+    code, entetes, client = envoyer(dev, json.dumps(saisie).encode(),
+                                    "application/json;charset=ISO-8859-1, application/json")
     assert code == 201 and UUID(client["id"])
+    assert entetes.get_content_type() == "application/json"
     assert entetes["Location"] == "/api/clients/" + client["id"]
     assert client == {**fiche, "id": client["id"]} == get(dev, "/" + client["id"])
     for email in (fiche["email"], "  TEST.CREATION@Example.ORG "):
-        verifier_erreur(creer(dev, dict(fiche, email=email)), 409, "email")
+        verifier_erreur(creer(dev, dict(fiche, nom="Autre", email=email)), 409, "email")
+        assert get(dev, "/" + client["id"]) == client
     assert len(get(dev)) == len(avant) + 1 and get(recette) == []
 
     # Un seul gagnant même pour deux demandes simultanées.

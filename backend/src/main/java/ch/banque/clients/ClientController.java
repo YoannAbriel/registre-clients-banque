@@ -3,6 +3,7 @@ package ch.banque.clients;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,10 +27,13 @@ class ClientController {
         return clients.lister();
     }
 
-    @PostMapping(produces = "application/json")
+    @PostMapping(produces = "application/json;charset=UTF-8")
     ResponseEntity<Client> creer(@RequestBody JsonNode corps) {
         Client client = clients.creer(SaisieClient.lire(corps));
-        return ResponseEntity.created(URI.create("/api/clients/" + client.id())).body(client);
+        // Même si le navigateur propose plusieurs encodages, écrire le JSON en UTF-8.
+        return ResponseEntity.created(URI.create("/api/clients/" + client.id()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(client);
     }
 
     @GetMapping("/{id}")
