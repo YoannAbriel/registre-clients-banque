@@ -6,6 +6,7 @@ Avant toute modification, lire [les décisions](decision.md) et [la sécurité](
 
 - Répondre brièvement en français. Définir les sigles et expliquer les notions nouvelles à partir d’une action dans l’interface.
 - Yoann décide du périmètre, des règles métier et de l’exposition des données. Présenter options, recommandation et compromis. Signaler les hypothèses et poursuivre les tâches indépendantes.
+- Pour chaque choix important, compléter [la fiche de restitution](docs/choix-techniques.md) avec un schéma du parcours, un tableau avantages et limites des alternatives, un exemple vérifié et une explication courte à redire.
 - Développer par petites étapes. Expliquer ce qui fonctionne, comment le montrer et ce qui reste à vérifier.
 
 ## Confidentialité de la copie publique

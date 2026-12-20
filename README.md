@@ -2,7 +2,7 @@
 
 Gérer les fiches d’une banque et suivre chaque requête d’Angular jusqu’à PostgreSQL.
 
-**État actuel** — Spring Boot se connecte à PostgreSQL. Les maquettes restent indépendantes. Les routes de gestion des fiches et Angular viendront ensuite.
+**État actuel** — Spring Boot liste les clients et ouvre une fiche. La création et Angular viendront ensuite. Les maquettes restent indépendantes.
 
 ## Démarrer
 
@@ -23,9 +23,17 @@ Lancer un environnement ou les deux. Chaque profil utilise la même image Java, 
 ./banque recette logs
 ```
 
-Les journaux doivent indiquer `clients_dev` et `clients_recette`. Aucun port publié. Docker interroge la santé de Spring en interne.
+Les journaux doivent indiquer `clients_dev` et `clients_recette`. Seul le serveur web est accessible depuis la machine. Utiliser des données fictives.
 
 `./banque dev status` affiche les services. `./banque dev down` les arrête en conservant le volume. Remplacer `dev` par `recette` pour l’autre environnement. Relancer `./banque build` après un changement Java.
+
+## Lire les fiches
+
+1. Ouvrir [dev](http://127.0.0.1:8080/api/clients) pour voir cinq exemples classés par nom, puis [recette](http://127.0.0.1:8081/api/clients) pour voir la liste initialement vide.
+2. Copier la valeur de `id` d’une Lina Morel. Ajouter `/` puis cette valeur à l’adresse de dev pour ouvrir sa fiche. Refaire le test avec l’autre Lina.
+3. Comparer [un identifiant mal formé](http://127.0.0.1:8080/api/clients/abc) et [une fiche absente](http://127.0.0.1:8080/api/clients/00000000-0000-0000-0000-000000000000).
+
+Les adresses affichent les données brutes au format JSON. Les exemples sont insérés une seule fois en dev. [Schéma et choix de conception](docs/choix-techniques.md#lire-une-fiche).
 
 ## Mots de passe locaux
 
@@ -40,7 +48,7 @@ Ces commandes remplacent les accès dans PostgreSQL et dans le fichier, puis rel
 
 ## Vérifier
 
-- `./tests/profiles.sh` écrit deux lignes fictives via Spring sur des bases jetables. Lina reste en dev et Marc en recette après redémarrage, rotation et perte simulée du fichier.
+- `./tests/profiles.sh` teste sur des bases jetables la lecture, les erreurs, les profils, la rotation des accès et la reprise après panne.
 - `./tests/verify.sh` lance la suite de GitHub Actions avec Git, OpenSSL, ShellCheck et Gitleaks 8. Voir les [règles de publication](AGENTS.md#contrôle-git-obligatoire).
 
 ![Refus d’une création avant l’accès à PostgreSQL](docs/apercu-coulisses.png)

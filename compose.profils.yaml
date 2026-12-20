@@ -10,6 +10,8 @@ services:
   api:
     image: ${BANQUE_IMAGE:?Utiliser ./banque}
     pull_policy: never
+    ports:
+      - "127.0.0.1:${BANQUE_PORT:-0}:8080"
     depends_on:
       db:
         condition: service_healthy

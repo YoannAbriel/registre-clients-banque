@@ -4,6 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 project="test-profils-$(openssl rand -hex 8)"
 tmp=$(mktemp -d)
+export BANQUE_PORT=0
 export BANQUE_IMAGE="$project:local" BANQUE_PROJECT="$project"
 cp banque compose*.yaml "$tmp/"
 cp -R postgres "$tmp/"
@@ -13,14 +14,14 @@ compose() {
   env_name=$1
   shift
   BANQUE_ENV="$env_name" docker compose --env-file "$tmp/.env.$env_name" \
-    -p "$project-$env_name" -f compose.yaml -f compose.profils.yaml "$@"
+    -p "$project-$env_name" -f "$tmp/compose.yaml" -f "$tmp/compose.profils.yaml" "$@"
 }
 
 cleanup() {
   failed=0
   for profile in dev recette; do
     BANQUE_ENV="$profile" docker compose --env-file /dev/null -p "$project-$profile" \
-      -f compose.yaml -f compose.profils.yaml down -v || failed=1
+      -f "$tmp/compose.yaml" -f "$tmp/compose.profils.yaml" down -v || failed=1
   done
   if docker image inspect "$BANQUE_IMAGE" >/dev/null 2>&1; then
     docker image rm "$BANQUE_IMAGE" >/dev/null || failed=1
@@ -76,6 +77,28 @@ for profile in dev recette; do
   [ "$rights" = f ] || { echo "Compte applicatif absent ou privilégié" >&2; exit 1; }
   sql "$profile" "CREATE TABLE temoin (prenom text); GRANT SELECT, INSERT ON temoin TO app_$profile;"
 done
+
+port() {
+  address=$(compose "$1" port api 8080)
+  case "$address" in
+    127.0.0.1:*) echo "${address##*:}" ;;
+    *) echo "Port local absent ou exposé au réseau" >&2; exit 1 ;;
+  esac
+}
+
+dev_port=$(port dev)
+recette_port=$(port recette)
+python3 tests/lecture.py "$dev_port" "$recette_port"
+
+# Une erreur interne doit rester distincte d’une base indisponible.
+sql dev "ALTER TABLE registre.client RENAME TO indisponible"
+python3 tests/lecture.py erreur "$dev_port"
+sql dev "ALTER TABLE registre.indisponible RENAME TO client"
+compose dev logs api db > "$tmp/serveur"
+if grep -Eq 'example\.org|Lina|Morel|SELECT id, nom|org.postgresql.util.PSQLException' "$tmp/serveur"; then
+  echo "Détail confidentiel dans les journaux applicatifs" >&2
+  exit 1
+fi
 
 insert() {
   # Spring exécute ce script uniquement dans le conteneur de test éphémère.
@@ -137,3 +160,44 @@ for action in rotate reset; do
   done
 done
 echo "OK — rotation et récupération après perte du fichier, anciens accès refusés."
+
+# Une suppression volontaire ne doit pas être annulée par le prochain démarrage.
+sql dev "DELETE FROM registre.client"
+compose dev restart api
+compose dev up -d --no-build --no-recreate --wait --wait-timeout 90
+python3 tests/lecture.py vide "$(port dev)"
+# Attendre la prise du verrou puis une vraie lecture en attente avant de couper.
+attendre_verrou() {
+  tentative=0
+  while [ "$tentative" -lt 30 ]; do
+    if [ "$(sql dev "SELECT EXISTS (SELECT FROM pg_locks
+      WHERE relation = 'registre.client'::regclass AND $1)")" = t ]; then
+      return
+    fi
+    tentative=$((tentative + 1))
+    sleep 0.1
+  done
+  echo "Verrou attendu absent" >&2
+  exit 1
+}
+
+dev_port=$(port dev)
+sql dev "BEGIN; LOCK TABLE registre.client IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(45)" >"$tmp/verrou" 2>&1 &
+verrou=$!
+attendre_verrou "granted AND mode = 'AccessExclusiveLock'"
+python3 tests/lecture.py panne "$dev_port" &
+lecture=$!
+attendre_verrou "NOT granted AND mode = 'AccessShareLock'"
+compose dev stop db
+wait "$verrou" || :  # PostgreSQL interrompt la transaction pendant l'arrêt.
+wait "$lecture"
+python3 tests/lecture.py panne "$dev_port"
+compose dev logs api > "$tmp/panne"
+if grep -Eq '\.java:[0-9]+|org\.postgresql\.util\.PSQLException' "$tmp/panne"; then
+  echo "Trace Java dans le journal pendant la panne" >&2
+  exit 1
+fi
+compose dev start db
+compose dev up -d --no-build --no-recreate --wait --wait-timeout 90
+python3 tests/lecture.py vide "$(port dev)"
+echo "OK — suppression persistante, erreur 503 et reprise."
