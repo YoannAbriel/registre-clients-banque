@@ -34,7 +34,9 @@ flowchart LR
 
 ## Ajouter sans recharger la page
 
-Parcours proposé pour le #14. La page bloque un deuxième envoi pendant l’attente.
+Pour le #14, Yoann veut garder le formulaire et les coulisses utilisables ensemble. La grande carte masque le registre flouté. Fermer le volet garde les champs. Fermer la carte demande confirmation uniquement si les valeurs ont changé.
+
+Parcours proposé pour l’enregistrement. La page bloque un deuxième envoi pendant l’attente.
 
 ```mermaid
 flowchart LR
@@ -47,12 +49,16 @@ flowchart LR
 
 | Option | Avantage | Limite |
 | --- | --- | --- |
+| **Carte et volet dans la même fenêtre** | On suit la demande en bas pendant la saisie. | Sur mobile, les champs doivent défiler indépendamment du volet. |
+| Panneau de droite | La liste reste consultable. | Moins de largeur pour le formulaire et risque de quitter la saisie par erreur. |
 | [Formulaire réactif](https://angular.dev/guide/forms) proposé | Le code suit les champs, les erreurs et les modifications. Facile à tester et à réutiliser au #15. | Plus de code au départ. |
 | Règles dans le HTML | Rapide pour quatre champs. | Les tests des corrections dépendent davantage de l’écran. |
 | Relire la liste après création | PostgreSQL garde la main sur le tri des noms accentués. | Un appel de plus. Si la lecture échoue, proposer de la relancer sans recréer le client. |
 | Insérer la réponse dans la liste locale | Affichage immédiat après confirmation. | Angular doit reproduire le tri du serveur. |
 
 **Vérifié côté serveur** — Deux envois simultanés avec la même adresse créent une seule fiche. Les tests sur bases temporaires passent aussi avec les seuils de 18 et 21 ans.
+
+**Proposition après succès** — Laisser la confirmation au-dessus du volet. L’utilisateur choisit ensuite de voir la liste ou de créer une autre fiche. Pour le trajet détaillé du #17, représenter uniquement les étapes confirmées par le serveur.
 
 **À dire** — « Le formulaire garde la saisie. La page envoie les quatre champs. Si le serveur refuse l’adresse, je peux la corriger sans tout retaper. »
 
