@@ -11,6 +11,10 @@
 - [ ] **Confidentialité.** Provoquer une erreur. Contrôler réponses, journaux et coulisses. Exclure données personnelles, corps des requêtes, secrets, SQL et traces Java.
 - [ ] **Dépendances.** Vérifier versions maintenues, pilote et bibliothèques indirectes avec `./mvnw dependency:tree`. Lancer `npm ci`, `npm audit` et [Trivy](https://trivy.dev/docs/latest/coverage/language/java/) sur l’archive Java et les images. En intégration continue, limiter les permissions et figer les actions tierces.
 
+## Disponibilité du #18
+
+Volet ouvert, Angular lit `GET /api/sante` toutes les 10 secondes ou sur demande. Nginx cible uniquement le groupe PostgreSQL d’Actuator, sans transmettre le corps ni les paramètres. Seul le statut est publié. Une réponse de Spring Boot confirme que le serveur est joignable. Sans réponse exploitable, la base reste d’état inconnu.
+
 ## Modification et suppression du #15
 
 Nginx transmet `PUT` en JSON et `DELETE` sur une fiche identifiée. Spring Boot contrôle la version. Après une réponse perdue, la carte propose une lecture sans répéter l’écriture. La comparaison reste dans la carte, hors des mesures.

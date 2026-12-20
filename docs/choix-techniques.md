@@ -107,13 +107,13 @@ flowchart LR
 
 ## Distinguer un refus d’une panne
 
-Parcours prévu au #18 dans « Sous le capot ».
+Dans « Sous le capot », une seule requête suffit. Spring Boot teste sa connexion à PostgreSQL et renvoie son état.
 
 ```mermaid
 flowchart LR
     A[Enregistrer] --> B[Dernier trajet]
     C[Toutes les 10 secondes ou Vérifier maintenant] --> D{Spring Boot répond ?}
-    D -->|Oui| E[Contrôler PostgreSQL]
+    D -->|Oui| E[Lire le résultat du contrôle PostgreSQL]
     D -->|Non| F[État de la base inconnu]
 ```
 

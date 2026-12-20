@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { Sante } from './sante';
 import { Suivi } from './suivi';
 
 @Component({
@@ -6,6 +7,7 @@ import { Suivi } from './suivi';
   templateUrl: './coulisses.html',
 })
 export class Coulisses {
+  readonly sante = inject(Sante);
   readonly suivi = inject(Suivi);
   readonly format = new Intl.NumberFormat('fr-CH', { maximumFractionDigits: 3 });
 
