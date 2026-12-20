@@ -27,7 +27,8 @@ try {
   await page.goto(web);
   await btn('Ajouter un client').click();
   await verifierErreurs(page);
-  await btn('Enregistrer').click();
+  // Le second clic peut tomber au-dessus du bouton après l’apparition des messages.
+  await btn('Enregistrer').dblclick({ delay: 70 });
   await page.locator('#nom:focus').waitFor();
   await verifierErreurs(page, 'nom', 'prenom', 'email', 'dateNaissance');
   await champ('Nom').fill('Aubert');

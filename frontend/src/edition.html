@@ -68,8 +68,9 @@
           @if (actuel.type === 'disparue') {
             <p class="probleme" role="alert" tabindex="-1" id="absente">Cette fiche n’existe plus.</p>
           }
-          <!-- Décaler la confirmation du bouton initial et garder Annuler au clavier. -->
-          <div class="buttons" [class.confirmer]="suppression && (actuel.type === 'saisie' || actuel.type === 'envoi')">
+          <!-- Quand les erreurs décalent le bouton, le second appui ne doit pas reprendre le curseur. -->
+          <div class="buttons" (mousedown)="filtrerClic($event)"
+            [class.confirmer]="suppression && (actuel.type === 'saisie' || actuel.type === 'envoi')">
             @if (actuel.type === 'disparue') {
               <button type="button" class="btn primary" (click)="fermer()">Voir la liste</button>
             } @else {

@@ -196,7 +196,7 @@ try {
   await verifierErreurs(a, 'prenom', 'dateNaissance');
   await champ(a, 'Prénom').fill(initial.prenom);
   await verifierErreurs(a, 'dateNaissance');
-  await bouton(a, 'Enregistrer').click();
+  await bouton(a, 'Enregistrer').dblclick({ delay: 70 });
   await a.locator('#dateNaissance:focus').waitFor();
   assert.equal(await champ(a, 'Adresse e-mail').inputValue(), initial.email);
   await champ(a, 'Date de naissance').fill(initial.dateNaissance);

@@ -18,6 +18,10 @@ export async function verifierErreurs(page, ...attendus) {
       await message.getAttribute('id'),
     );
     assert.ok(await message.evaluate((e) => e.checkVisibility({ opacityProperty: true })));
+    assert.doesNotMatch(
+      await message.evaluate((e) => getComputedStyle(e).color),
+      /^rgba\(.*, 0\)$/,
+    );
     assert.match(await message.innerText(), /\S/);
   }
 }
