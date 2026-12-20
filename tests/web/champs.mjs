@@ -17,6 +17,7 @@ export async function verifierErreurs(page, ...attendus) {
       await champ.evaluate((c) => c.nextElementSibling?.id),
       await message.getAttribute('id'),
     );
+    assert.ok(await message.evaluate((e) => e.checkVisibility({ opacityProperty: true })));
     assert.match(await message.innerText(), /\S/);
   }
 }
