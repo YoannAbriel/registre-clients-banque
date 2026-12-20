@@ -33,8 +33,13 @@ record SaisieClient(String nom, String prenom, String email, LocalDate dateNaiss
         if (valeur == null || !valeur.isString()) {
             throw new SaisieInvalide(champ, "Une valeur texte est obligatoire.");
         }
-        String texte = valeur.asString().strip();
-        if (texte.isEmpty() || texte.codePoints().allMatch(Character::isSpaceChar)
+        String brut = valeur.asString();
+        int debut = 0;
+        int fin = brut.length();
+        while (debut < fin && espace(brut.charAt(debut))) debut++;
+        while (fin > debut && espace(brut.charAt(fin - 1))) fin--;
+        String texte = brut.substring(debut, fin);
+        if (texte.isEmpty()
                 || texte.codePoints().anyMatch(c -> Character.isISOControl(c)
                         || Character.getType(c) == Character.SURROGATE)) {
             throw new SaisieInvalide(champ, "Saisissez un texte non vide sans caractère de contrôle.");
@@ -43,6 +48,10 @@ record SaisieClient(String nom, String prenom, String email, LocalDate dateNaiss
             throw new SaisieInvalide(champ, "Limite de " + maximum + " caractères.");
         }
         return texte;
+    }
+
+    private static boolean espace(char c) {
+        return Character.isWhitespace(c) || Character.isSpaceChar(c);
     }
 
     private static void verifierEmail(String email) {

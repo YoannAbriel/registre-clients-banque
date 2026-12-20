@@ -24,6 +24,15 @@ public class ClientsApplication {
     }
 
     @Bean
+    AgeMinimum ageMinimum(Environment configuration) {
+        String valeur = configuration.getProperty("clients.age.minimum", "18");
+        if (!valeur.matches("[0-9]+")) {
+            throw new IllegalArgumentException("Âge minimum invalide. Utilisez un entier positif ou nul.");
+        }
+        return new AgeMinimum(Integer.parseInt(valeur));
+    }
+
+    @Bean
     Clock horloge() {
         return Clock.system(ZoneId.of("Europe/Zurich"));
     }

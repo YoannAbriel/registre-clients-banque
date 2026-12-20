@@ -26,7 +26,7 @@ class ClientController {
         return clients.lister();
     }
 
-    @PostMapping
+    @PostMapping(produces = "application/json")
     ResponseEntity<Client> creer(@RequestBody JsonNode corps) {
         Client client = clients.creer(SaisieClient.lire(corps));
         return ResponseEntity.created(URI.create("/api/clients/" + client.id())).body(client);

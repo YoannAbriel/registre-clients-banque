@@ -64,7 +64,19 @@ def verifier_creation(dev, recette):
         assert refus[2]["ageMinimum"] == seuil
     assert get(dev) == avant and get(recette) == []
 
-    code, entetes, client = creer(dev, dict(fiche, nom="  D’Aubry  "))
+    # Négocier la réponse avant l’insertion. Le même e-mail doit ensuite être accepté.
+    for format_refuse in ("text/plain", "application/xml"):
+        requete = Request(f"http://127.0.0.1:{dev}/api/clients", data=corps,
+                          headers={"Content-Type": "application/json", "Accept": format_refuse})
+        try:
+            with urlopen(requete, timeout=12):
+                raise AssertionError("Format incompatible accepté")
+        except HTTPError as erreur:
+            with erreur:
+                assert erreur.code == 406 and "Location" not in erreur.headers
+        assert get(dev) == avant
+
+    code, entetes, client = creer(dev, dict(fiche, nom=" \u00a0D’Aubry\u202f "))
     assert code == 201 and UUID(client["id"])
     assert entetes["Location"] == "/api/clients/" + client["id"]
     assert client == {**fiche, "id": client["id"]} == get(dev, "/" + client["id"])
