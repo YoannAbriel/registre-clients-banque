@@ -43,6 +43,29 @@ async function creer(email) {
   return id;
 }
 
+async function choisirAutreValeur(id) {
+  const page = await ouvrir(id);
+  const url = liste + '/' + id;
+  await bouton(page, 'Modifier').click();
+  await champ(page, 'Nom').fill('Le Roy');
+  const lecture = await api.get(url);
+  const data = { ...initial, email: autre, nom: 'Le  Roy' };
+  const headers = { 'If-Match': lecture.headers().etag };
+  assert.equal((await api.put(url, { data, headers })).status(), 200);
+  await bouton(page, 'Enregistrer').click();
+  await bouton(page, 'Comparer les versions').click();
+  const ligne = carte(page).getByRole('group', { name: 'Nom' });
+  await ligne.waitFor();
+  assert.deepEqual(await ligne.locator('strong').allInnerTexts(), ['Le Roy', 'Le  Roy']);
+  await ligne.getByRole('radio').first().press('ArrowRight');
+  await bouton(page, 'Reprendre la correction').click();
+  assert.equal(await champ(page, 'Nom').inputValue(), 'Le  Roy');
+  await champ(page, 'Prénom').fill('Lise');
+  await bouton(page, 'Enregistrer').press('Enter');
+  await bouton(page, 'Voir la fiche').waitFor();
+  assert.deepEqual(await (await api.get(url)).json(), { ...data, id, prenom: 'Lise' });
+}
+
 // Une liste lente après « Voir la fiche » ne doit pas rouvrir une fiche pendant un ajout.
 async function lectureTardive(id) {
   const page = await ouvrir(id);
@@ -251,6 +274,7 @@ try {
   await bouton(b, 'Voir la liste').click();
   await bouton(b, 'Abandonner').click();
   await b.locator('#client-' + id).waitFor({ state: 'detached' });
+  await choisirAutreValeur(homonyme);
   await lectureTardive(homonyme);
   await reponsesPerdues(homonyme);
   assert.deepEqual(erreurs, []);

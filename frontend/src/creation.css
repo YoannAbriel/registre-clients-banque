@@ -614,6 +614,7 @@ dialog button:focus-visible,
   background: #f0f6ff;
 }
 .comparaison strong {
+  white-space: pre-wrap;
   display: block;
   color: var(--deep);
   font-size: 16px;
