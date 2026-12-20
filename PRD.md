@@ -15,7 +15,7 @@
 | F03 | Créer | Bloquer le double envoi. Afficher la nouvelle ligne une seule fois après confirmation, sans recharger la page. |
 | F04 | Modifier | Préremplir les champs. Annuler sans effet ou enregistrer sous le même identifiant. |
 | F05 | Supprimer | Confirmer avec le nom et l’e-mail. Annuler sans appel ou retirer la ligne après succès. |
-| F06 | Corriger | Garder la saisie et cibler le champ en erreur. Si la réponse se perd, revérifier la liste avant de renvoyer. |
+| F06 | Corriger | Garder la saisie. À la validation, signaler chaque champ vide et cibler le premier. Si la réponse se perd, revérifier la liste avant de renvoyer. |
 | F07 | Voir les coulisses | Ouvrir et fermer le volet sans perdre la saisie ni la position de lecture. |
 
 La liste transmet l’identifiant à la page. La carte envoie les quatre champs au serveur puis indique à la page quand actualiser la liste.
