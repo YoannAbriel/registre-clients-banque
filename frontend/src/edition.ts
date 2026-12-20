@@ -88,9 +88,10 @@ export class Edition {
     this.erreurChamp.set('');
   }
 
-  // Un deuxième clic sur « Reprendre » peut tomber sur le bouton du formulaire.
+  // Quand la carte change de hauteur, le second appui peut tomber sur le fond ou sur Enregistrer.
+  // Dans un champ, le double clic doit toujours sélectionner un mot.
   filtrerClic(event: MouseEvent) {
-    if (event.detail > 1) event.preventDefault();
+    if (event.detail > 1 && !(event.target instanceof HTMLInputElement)) event.preventDefault();
   }
 
   supprimer() {

@@ -27,11 +27,20 @@ try {
   await page.goto(web);
   await btn('Ajouter un client').click();
   await verifierErreurs(page);
-  // Le second clic peut tomber au-dessus du bouton après l’apparition des messages.
+  // Le volet réduit la hauteur disponible et les erreurs décalent le bouton.
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await btn('Sous le capot').click();
   await btn('Enregistrer').dblclick({ delay: 70 });
   await page.locator('#nom:focus').waitFor();
   await verifierErreurs(page, 'nom', 'prenom', 'email', 'dateNaissance');
+  await btn('Sous le capot').click();
+  await page.setViewportSize({ width: 1280, height: 820 });
   await champ('Nom').fill('Aubert');
+  await champ('Nom').dblclick({ position: { x: 30, y: 22 } });
+  assert.equal(
+    await champ('Nom').evaluate((c) => c.value.slice(c.selectionStart, c.selectionEnd)),
+    'Aubert',
+  );
   await champ('Prénom').fill('   ');
   await verifierErreurs(page, 'prenom', 'email', 'dateNaissance');
   await btn('Enregistrer').click();

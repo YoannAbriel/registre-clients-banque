@@ -37,7 +37,7 @@
         <app-comparaison [initiale]="fiche" [saisie]="actuel.saisie" [recente]="actuel.recente"
           (reprendre)="reprendre($event)" (annuler)="fermer()"/>
       } @else {
-        <form [formGroup]="formulaire" (ngSubmit)="soumettre()" autocomplete="off">
+        <form [formGroup]="formulaire" (ngSubmit)="soumettre()" (mousedown)="filtrerClic($event)" autocomplete="off">
           @if (suppression && fiche) {
             <section class="identite">
               <h3>{{fiche.prenom}} {{fiche.nom}}</h3>
@@ -68,9 +68,8 @@
           @if (actuel.type === 'disparue') {
             <p class="probleme" role="alert" tabindex="-1" id="absente">Cette fiche n’existe plus.</p>
           }
-          <!-- Quand les erreurs décalent le bouton, le second appui ne doit pas reprendre le curseur. -->
-          <div class="buttons" (mousedown)="filtrerClic($event)"
-            [class.confirmer]="suppression && (actuel.type === 'saisie' || actuel.type === 'envoi')">
+          <!-- Décaler la confirmation du bouton initial et garder Annuler au clavier. -->
+          <div class="buttons" [class.confirmer]="suppression && (actuel.type === 'saisie' || actuel.type === 'envoi')">
             @if (actuel.type === 'disparue') {
               <button type="button" class="btn primary" (click)="fermer()">Voir la liste</button>
             } @else {
