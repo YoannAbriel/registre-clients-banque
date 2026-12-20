@@ -40,6 +40,8 @@ Une seule entité, le client. Le serveur génère l’identifiant. Les quatre ch
 | A04 | `PUT /api/clients/{id}` | `200` fiche complète mise à jour |
 | A05 | `DELETE /api/clients/{id}` | `204` sans contenu |
 
+**Deux onglets** — La consultation d’une fiche fournit sa version dans `ETag`. Pour modifier ou supprimer, renvoyer exactement cette valeur dans `If-Match`. Si la version manque (`428`) ou ne correspond plus (`412`), inviter à relire la fiche. La suppression est définitive et libère l’e-mail.
+
 **Erreurs** — `400` requête invalide, `404` fiche absente, `409` e-mail déjà utilisé, `503` base indisponible, `500` erreur inattendue. Répondre au format [Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html) avec un message en français, le champ et le seuil si utiles. Un refus laisse les données intactes.
 
 ## Coulisses

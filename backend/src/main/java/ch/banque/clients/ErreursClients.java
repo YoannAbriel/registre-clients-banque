@@ -24,6 +24,18 @@ class ErreursClients {
         return probleme;
     }
 
+    @ExceptionHandler(ClientService.VersionManquante.class)
+    ProblemDetail versionManquante() {
+        return erreur(HttpStatus.PRECONDITION_REQUIRED, "Version requise",
+                "Ouvrez la fiche et renvoyez sa version dans If-Match.");
+    }
+
+    @ExceptionHandler(ClientService.VersionPerimee.class)
+    ProblemDetail versionPerimee() {
+        return erreur(HttpStatus.PRECONDITION_FAILED, "Version incorrecte",
+                "Relisez la fiche avant de la modifier ou de la supprimer.");
+    }
+
     @ExceptionHandler(ClientService.EmailDejaUtilise.class)
     ProblemDetail doublon() {
         ProblemDetail probleme = erreur(HttpStatus.CONFLICT, "Adresse déjà utilisée",

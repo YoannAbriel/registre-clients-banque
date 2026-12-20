@@ -2,6 +2,27 @@
 
 **Spring Boot et Angular sont imposés.** Yoann a choisi Docker et PostgreSQL. Le serveur utilise Java 21 et Spring Boot 4.2.1.
 
+## Modifier et supprimer
+
+```mermaid
+flowchart LR
+    A[Deux onglets lisent Lina en version 1] --> B[Le premier corrige son e-mail]
+    B --> C[(PostgreSQL passe à la version 2)]
+    C --> D[Le second tente de supprimer la version 1]
+    D --> E[412 · Relire la fiche]
+```
+
+| Choix | Avantage | Limite |
+| --- | --- | --- |
+| **Vérifier la version à l’écriture** | Une seule correction concurrente passe. PostgreSQL incrémente la version même pour une correction directe. | Le formulaire doit renvoyer la version lue et gérer un refus. |
+| Accepter le dernier envoi | Plus simple | Un ancien onglet peut effacer une correction récente. |
+| **Supprimer définitivement** | L’adresse est réutilisable immédiatement. | Aucune annulation après confirmation. |
+| Archiver | Restauration possible | Il faut gérer les données conservées et les conflits d’adresses. |
+
+**Essai vérifié** — Sur deux Lina Morel fictives, corriger la première puis supprimer la seconde conserve la correction. Une nouvelle fiche peut reprendre l’adresse libérée avec son propre identifiant.
+
+**À dire** — « L’identifiant me dit quelle fiche je modifie. La version me dit si elle a changé depuis que je l’ai ouverte. La base vérifie les deux au moment d’écrire. »
+
 ## Créer une fiche
 
 ```mermaid

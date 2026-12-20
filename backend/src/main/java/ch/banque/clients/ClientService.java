@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -23,6 +24,31 @@ class ClientService {
         return clients.inserer(saisie).orElseThrow(EmailDejaUtilise::new);
     }
 
+    Client modifier(UUID id, String version, SaisieClient saisie) {
+        Client lu = verifierVersion(id, version);
+        if (!lu.dateNaissance().equals(saisie.dateNaissance())) {
+            age.verifier(saisie.dateNaissance(), LocalDate.now(horloge));
+        }
+        try {
+            return clients.modifier(lu, saisie).orElseThrow(VersionPerimee::new);
+        } catch (DuplicateKeyException conflit) {
+            // L’e-mail est la seule clé unique modifiable.
+            throw new EmailDejaUtilise();
+        }
+    }
+
+    void supprimer(UUID id, String version) {
+        Client lu = verifierVersion(id, version);
+        if (!clients.supprimer(lu)) throw new VersionPerimee();
+    }
+
+    private Client verifierVersion(UUID id, String version) {
+        if (version == null || version.isBlank()) throw new VersionManquante();
+        Client lu = consulter(id);
+        if (!lu.etiquette().equals(version)) throw new VersionPerimee();
+        return lu;
+    }
+
     List<Client> lister() {
         return clients.lister();
     }
@@ -31,6 +57,8 @@ class ClientService {
         return clients.trouver(id).orElseThrow(ClientIntrouvable::new);
     }
 
+    static class VersionManquante extends RuntimeException {}
+    static class VersionPerimee extends RuntimeException {}
     static class EmailDejaUtilise extends RuntimeException {}
     static class ClientIntrouvable extends RuntimeException {}
 }

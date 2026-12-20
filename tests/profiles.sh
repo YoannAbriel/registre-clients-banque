@@ -94,6 +94,9 @@ dev_port=$(port dev)
 recette_port=$(port recette)
 python3 tests/lecture.py "$dev_port" "$recette_port"
 python3 -B tests/creation.py "$dev_port" "$recette_port"
+sql recette "INSERT INTO registre.client (nom, prenom, email, date_naissance)
+    VALUES ('Test', 'Alex', 'ancienne@example.org', CURRENT_DATE - INTERVAL '19 years')"
+python3 -B tests/modification.py "$dev_port" "$recette_port"
 for seuil in -1 texte '2 1'; do
   if (export BANQUE_AGE_MINIMUM="$seuil"; compose dev run --rm -T --no-deps api \
       --spring.main.web-application-type=none) >"$tmp/log" 2>&1; then
