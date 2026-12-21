@@ -1,0 +1,57 @@
+services:
+  db:
+    environment:
+      POSTGRES_DB: clients_${BANQUE_ENV:?Choisir dev ou recette}
+    volumes:
+      - ./postgres/init-app.sql:/docker-entrypoint-initdb.d/init-app.sql:ro
+    secrets:
+      - app_password
+
+  web:
+    image: ${BANQUE_WEB_IMAGE:-banque-web:local}
+    pull_policy: never
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:${BANQUE_WEB_PORT:-0}:8080"
+    hostname: ${BANQUE_ENV}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  api:
+    image: ${BANQUE_IMAGE:?Utiliser ./banque}
+    pull_policy: never
+    ports:
+      - "127.0.0.1:${BANQUE_PORT:-0}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      CLIENTS_AGE_MINIMUM: ${BANQUE_AGE_MINIMUM-18}
+      SPRING_PROFILES_ACTIVE: ${BANQUE_ENV}
+    secrets:
+      - source: app_password
+        target: spring.datasource.password
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+secrets:
+  postgres_password: !override
+    environment: POSTGRES_PASSWORD
+  app_password:
+    environment: APP_PASSWORD
+
+volumes:
+  pgdata:
+    labels:
+      banque.copie: "${BANQUE_COPY:-}"
