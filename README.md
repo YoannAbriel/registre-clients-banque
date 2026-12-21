@@ -4,7 +4,7 @@ Gérer les fiches d’une banque et suivre chaque requête d’Angular jusqu’�
 
 Angular et Spring Boot permettent de lister, consulter, créer, modifier et supprimer des fiches. Ouvrir **Sous le capot** pour voir les mesures du dernier appel réel.
 
-[Comment j’ai utilisé l’IA](docs/ia/README.md) · Configuration, outils et exemple de vérification.
+[Du ticket au code](docs/historique.md) · [Les 21 tickets](https://github.com/YoannAbriel/registre-clients-banque/issues?q=is%3Aissue%20is%3Aclosed) · [Comment j’ai utilisé l’IA](docs/ia/README.md)
 
 ## Démarrer
 
