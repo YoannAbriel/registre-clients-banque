@@ -266,7 +266,8 @@ input[aria-invalid='true'] {
     --depart: calc(2 * var(--segment));
   }
   .wire.live + .stop {
-    animation: allumage var(--segment) step-end var(--depart) both;
+    /* Un délai suivi d’un changement instantané évite les arrondis de fin de pas. */
+    animation: allumage 0s linear calc(var(--depart) + var(--segment)) both;
   }
   .wire.live::before {
     transform-origin: left;

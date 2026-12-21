@@ -24,15 +24,15 @@ export async function verifierTrajet(volet, nombre, ralenti = false) {
           position: parseFloat(boule.left) / fil.getBoundingClientRect().width,
         };
       });
-      return { positions, couleurs: couleurs() };
+      const avant = couleurs();
+      for (const animation of animations) animation.currentTime = debut + duree + 0.05;
+      return { positions, avant, arrivee: couleurs()[i] };
     });
-    for (const animation of animations) animation.finish();
     return {
       total: Number(noeuds.querySelector('small').textContent
         .replace(/[^0-9,]/g, '').replace(',', '.')),
       temps,
       images,
-      fin: couleurs(),
       allume: getComputedStyle(noeuds.querySelector('.stop')).color,
     };
   });
@@ -49,12 +49,12 @@ export async function verifierTrajet(volet, nombre, ralenti = false) {
     assert.ok(Math.abs(fin - etat.total) < 0.05, 'La boule doit suivre la durée du navigateur');
   }
   if (fin > 0) {
-    for (const [i, { positions, couleurs }] of etat.images.entries()) {
+    for (const [i, { positions, avant, arrivee }] of etat.images.entries()) {
       assert.ok(positions.every((p) => p.visible));
       assert.ok(positions[0].position < 0.5 && positions[1].position > 0.5);
-      assert.deepEqual(couleurs.map((c) => c === etat.allume), couleurs.map((_, j) => j < i));
+      assert.deepEqual(avant.map((c) => c === etat.allume), avant.map((_, j) => j < i));
+      assert.equal(arrivee, etat.allume);
     }
   }
-  assert.ok(etat.fin.every((c) => c === etat.allume));
   return fin;
 }
