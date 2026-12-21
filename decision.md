@@ -1,6 +1,6 @@
 # Décisions de conception
 
-Cette copie de présentation reprend les sources et les tests du projet. L’historique de travail, les échanges et les tickets restent privés. Les numéros dans les documents renvoient aux étapes du développement.
+Les [étapes du développement](docs/historique.md) relient les tickets aux versions du code. Le journal de travail et les échanges restent privés.
 
 | Question | Décision | Comment la vérifier |
 | --- | --- | --- |
