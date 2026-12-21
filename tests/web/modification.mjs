@@ -228,19 +228,29 @@ try {
   await b.keyboard.press('Escape');
   const confirmation = b.getByRole('dialog', { name: 'Abandonner la saisie ?', exact: true });
   await confirmation.waitFor();
-  const { haut, bas, vide } = await confirmation.evaluate((dialogue) => {
+  const { haut, bas, gauche, droite, vide } = await confirmation.evaluate((dialogue) => {
     const cadre = dialogue.getBoundingClientRect();
     const actions = dialogue.querySelector('.buttons').getBoundingClientRect();
     return {
       haut: cadre.top,
       bas: innerHeight - cadre.bottom,
+      gauche: cadre.left,
+      droite: innerWidth - cadre.right,
       vide: cadre.bottom - actions.bottom - parseFloat(getComputedStyle(dialogue).paddingBottom),
     };
   });
   assert.ok(haut > 0 && Math.abs(haut - bas) <= 1, 'Confirmation centrée verticalement');
+  assert.ok(gauche > 0 && Math.abs(gauche - droite) <= 1, 'Confirmation centrée horizontalement');
   assert.ok(Math.abs(vide) <= 1, 'Aucun espace superflu sous les boutons');
   await bouton(b, 'Continuer la saisie').click();
   assert.equal(await champ(b, 'Prénom').inputValue(), 'Lise');
+  // À cette hauteur, Abandonner apparaît sous le pointeur posé sur Annuler.
+  await b.setViewportSize({ width: 1000, height: 360 });
+  await bouton(b, 'Annuler').dblclick({ delay: 70 });
+  assert.ok(await confirmation.isVisible(), 'Le second clic ne doit pas jeter le brouillon');
+  await bouton(b, 'Continuer la saisie').click();
+  assert.equal(await champ(b, 'Prénom').inputValue(), 'Lise');
+  await b.setViewportSize({ width: 1280, height: 800 });
   await bouton(a, 'Modifier').click();
   await bouton(a, 'Sous le capot').click();
   await champ(a, 'Adresse e-mail').fill(autre);
