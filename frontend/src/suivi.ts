@@ -108,10 +108,4 @@ export class Suivi {
       );
     });
   }
-
-  rejouer() {
-    // Une nouvelle référence relance l’animation locale sans conserver la requête.
-    const appel = this.dernier();
-    if (appel?.total !== undefined) this.dernier.set({ ...appel });
-  }
 }

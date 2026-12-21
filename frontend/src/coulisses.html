@@ -37,26 +37,27 @@
           <button type="button" (click)="$event.detail <= 1 && serie.lancer()">Lancer 100 lectures</button>
         }
       </div>
-      @for (appel of [suivi.dernier()]; track appel) {
-        @if (appel) {
-          <div class="nodes">
+      @if (parcours(); as parcoursActuel) {
+        @let appel = parcoursActuel.appel;
+        @for (trajet of [parcoursActuel]; track trajet) {
+          <div class="nodes" [style.--segment]="trajet.msParFil + 'ms'">
             <div class="stop atteinte">
               <svg aria-hidden="true"><use href="#desktop"/></svg>
               Angular <small>{{ appel.total === undefined ? 'En cours' : duree(appel.total) }}</small>
             </div>
-            <div class="wire" [class.live]="appel.proxy !== undefined"></div>
+            <div class="wire" [class.live]="trajet.versNginx"></div>
             <div class="stop" [class.atteinte]="appel.proxy !== undefined">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5zM8 16V8l8 8V8"/></svg>
               Nginx <small>{{ duree(appel.proxy) }}</small>
             </div>
-            <div class="wire" [class.live]="appel.proxy !== undefined && appel.spring !== undefined"></div>
+            <div class="wire" [class.live]="trajet.versSpring"></div>
             <div class="stop" data-etape="spring" [class.atteinte]="appel.spring !== undefined">
               <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/><path d="M6 7h3m-3 10h3"/></svg>
               Spring Boot
               <span class="etat" [class.ok]="bilan?.serveur === 'Disponible'" [class.alerte]="bilan?.serveur === 'Injoignable'">{{ bilan?.serveur ?? 'En attente' }}</span>
               <small>{{ duree(appel.spring) }}</small>
             </div>
-            <div class="wire" [class.live]="appel.spring !== undefined && appel.db !== undefined"></div>
+            <div class="wire" [class.live]="trajet.versBase"></div>
             <div class="stop" data-etape="db" [class.atteinte]="appel.db !== undefined">
               <svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 4 18 4 18 0V5M3 12c0 4 18 4 18 0"/></svg>
               PostgreSQL
@@ -64,23 +65,23 @@
               <small>@if (appel.acces && appel.acces > 1) { {{ appel.acces }} accès · }{{ appel.sansBase ? 'Non sollicitée' : duree(appel.db) }}</small>
             </div>
           </div>
-          <div class="bottom">
-            <div>Dernière action · <code>{{ appel.route }}</code></div>
-            @if (appel.ageRefuse) {
-              <span>Âge refusé · {{ duree(appel.age) }} · Vérifiez la date de naissance</span>
-            } @else if (appel.age !== undefined) { <span>Contrôle d’âge · {{ duree(appel.age) }}</span> }
-            @if (appel.doublon) {
-              <span>Adresse déjà utilisée · Choisissez une autre adresse</span>
-            } @else if (appel.annulationConfirmee) {
-              <span>Délai dépassé · Demande annulée par la base</span>
-            } @else if (appel.tentative !== undefined) {
-              <span>Accès à la base en échec · {{ duree(appel.tentative) }}</span>
-            }
-            @if (appel.total !== undefined) {
-              <button class="replay" (click)="suivi.rejouer()">Rejouer le trajet</button>
-            }
-          </div>
         }
+        <div class="bottom">
+          <div>Dernière action · <code>{{ appel.route }}</code></div>
+          @if (appel.ageRefuse) {
+            <span>Âge refusé · {{ duree(appel.age) }} · Vérifiez la date de naissance</span>
+          } @else if (appel.age !== undefined) { <span>Contrôle d’âge · {{ duree(appel.age) }}</span> }
+          @if (appel.doublon) {
+            <span>Adresse déjà utilisée · Choisissez une autre adresse</span>
+          } @else if (appel.annulationConfirmee) {
+            <span>Délai dépassé · Demande annulée par la base</span>
+          } @else if (appel.tentative !== undefined) {
+            <span>Accès à la base en échec · {{ duree(appel.tentative) }}</span>
+          }
+          @if (appel.total !== undefined) {
+            <button class="replay" title="Revoir au ralenti sans renvoyer la demande" (click)="rejouer()">Rejouer le trajet</button>
+          }
+        </div>
       }
     }
   </div>

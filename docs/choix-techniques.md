@@ -93,17 +93,20 @@ flowchart LR
     S -->|Si nécessaire| B[(PostgreSQL)]
     S -->|Server-Timing| N
     N -->|Réponse et durée du proxy| A
-    A -->|Mesures en mémoire| V[Rejeu local]
+    A -->|Durée mesurée| V[Animation du trajet]
+    V -->|Rejouer| R[Ralenti local]
 ```
 
 | Option | Avantage | Limite |
 | --- | --- | --- |
 | **Mesures dans la réponse** | Un appel suffit. Chaque demande a son propre chronomètre. | Les étapes internes arrivent avec la réponse. Une coupure peut les masquer. |
 | Flux d’événements séparé | Suivre une opération longue en direct | Il faut relier chaque événement au bon appel et gérer les reconnexions. |
+| **Animation à la durée mesurée** | La boule atteint chaque service avant son passage au vert. | Un appel très court tient en une seule image. |
+| Ralenti systématique | Chaque étape est visible. | Un appel rapide semble durer plus d’une seconde. |
 
-**Vérifié** — En recette temporaire, le refus d’âge indique que la base n’a pas été sollicitée. Un doublon confirme son intervention. Rejouer ne déclenche aucun appel.
+**Vérifié** — En démo isolée, un appel de 435 ms donne trois segments de 145 ms. Seul le total est chronométré par le navigateur. Les intervalles sont illustratifs car les durées internes se recouvrent. Un refus d’âge à la création arrête la boule avant PostgreSQL.
 
-**À dire** — « La demande part en direct. Au retour, je ralentis l’animation pour rendre visibles les étapes mesurées. Le temps d’accès à PostgreSQL inclut le trajet depuis Java. »
+**À dire** — « Le résultat arrive tout de suite. La boule rejoue le trajet dans le temps mesuré. Pour le voir au ralenti, je clique sur Rejouer sans renvoyer la demande. »
 
 ## Distinguer un refus d’une panne
 
