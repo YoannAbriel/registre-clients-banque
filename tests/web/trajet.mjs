@@ -11,16 +11,25 @@ export async function verifierTrajet(volet, nombre, ralenti = false) {
       const style = getComputedStyle(fil, '::after');
       return [parseFloat(style.animationDelay) * 1000, parseFloat(style.animationDuration) * 1000];
     });
-    const images = temps.map(([debut, duree]) => {
-      for (const animation of animations) {
-        animation.pause();
-        animation.currentTime = debut + duree / 2;
-      }
-      return couleurs();
+    const images = temps.map(([debut, duree], i) => {
+      const fil = fils[i];
+      const positions = [0.25, 0.75].map((fraction) => {
+        for (const animation of animations) {
+          animation.pause();
+          animation.currentTime = debut + duree * fraction;
+        }
+        const boule = getComputedStyle(fil, '::after');
+        return {
+          visible: boule.display !== 'none' && Number(boule.opacity) > 0,
+          position: parseFloat(boule.left) / fil.getBoundingClientRect().width,
+        };
+      });
+      return { positions, couleurs: couleurs() };
     });
     for (const animation of animations) animation.finish();
     return {
-      total: Number(noeuds.querySelector('small').textContent.replace(/[^0-9,]/g, '').replace(',', '.')),
+      total: Number(noeuds.querySelector('small').textContent
+        .replace(/[^0-9,]/g, '').replace(',', '.')),
       temps,
       images,
       fin: couleurs(),
@@ -33,10 +42,19 @@ export async function verifierTrajet(volet, nombre, ralenti = false) {
     assert.ok(Math.abs(debut - fin) < 0.05, 'Un seul signal continu entre les étapes');
     fin += duree;
   }
-  const attendu = ralenti ? Math.max(etat.total, 480 * nombre) : etat.total;
-  assert.ok(Math.abs(fin - attendu) < 0.05, 'Trajet de ' + fin + ' ms au lieu de ' + attendu + ' ms');
-  for (const [i, image] of etat.images.entries()) {
-    if (fin > 0) assert.deepEqual(image.map((c) => c === etat.allume), image.map((_, j) => j < i));
+  if (ralenti) {
+    assert.ok(fin >= etat.total * 1.5, 'Le rejeu doit ralentir même une réponse longue');
+    assert.ok(fin >= 480 * nombre, 'Chaque étape du rejeu reste lisible');
+  } else {
+    assert.ok(Math.abs(fin - etat.total) < 0.05, 'La boule doit suivre la durée du navigateur');
+  }
+  if (fin > 0) {
+    for (const [i, { positions, couleurs }] of etat.images.entries()) {
+      assert.ok(positions.every((p) => p.visible));
+      assert.ok(positions[0].position < 0.5 && positions[1].position > 0.5);
+      assert.deepEqual(couleurs.map((c) => c === etat.allume), couleurs.map((_, j) => j < i));
+    }
   }
   assert.ok(etat.fin.every((c) => c === etat.allume));
+  return fin;
 }

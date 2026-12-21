@@ -24,13 +24,14 @@ export class Coulisses {
     // Les durées internes se recouvrent. Répartir l’aller-retour sur les seuls fils confirmés.
     const fils = [versNginx, versSpring, versBase].filter(Boolean).length;
     const msParFil = fils ? (appel.total ?? 0) / fils : 0;
-    return { appel, versNginx, versSpring, versBase, msParFil };
+    const msAuRalenti = Math.max(480, 2 * msParFil);
+    return { appel, versNginx, versSpring, versBase, msParFil, msAuRalenti };
   });
 
   rejouer() {
     // Le ralenti reste local au volet. Le prochain appel repart à sa vitesse mesurée.
     this.parcours.update((trajet) =>
-      trajet && { ...trajet, msParFil: Math.max(trajet.msParFil, 480) }
+      trajet && { ...trajet, msParFil: trajet.msAuRalenti }
     );
   }
 

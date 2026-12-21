@@ -25,6 +25,11 @@ const remplir = async (email, date) => {
 };
 try {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // Simuler un réseau lent pour la première lecture uniquement.
+  await page.route(url, async (route) => {
+    await page.waitForTimeout(1600);
+    await route.continue();
+  }, { times: 1 });
   await page.goto(web);
   await btn('Ajouter un client').click();
   await verifierErreurs(page);
@@ -64,12 +69,16 @@ try {
   // Les trois câbles s’allument successivement pour la lecture initiale.
   await volet.getByText('HTTP 200', { exact: true }).waitFor();
   await volet.locator('.nodes').waitFor();
-  await verifierTrajet(volet, 3);
+  assert.ok((await verifierTrajet(volet, 3)) >= 1500);
   const avantRejeu = appels.length;
   const initial = await volet.locator('.nodes').elementHandle();
   await btn('Rejouer le trajet').click();
   await page.waitForFunction((element) => !element.isConnected, initial);
-  await verifierTrajet(volet, 3, true);
+  const ralenti = await verifierTrajet(volet, 3, true);
+  const premier = await volet.locator('.nodes').elementHandle();
+  await btn('Rejouer le trajet').click();
+  await page.waitForFunction((element) => !element.isConnected, premier);
+  assert.equal(await verifierTrajet(volet, 3, true), ralenti);
   await btn('Sous le capot').click();
   await volet.locator('.nodes').waitFor({ state: 'hidden' });
   await btn('Sous le capot').click();

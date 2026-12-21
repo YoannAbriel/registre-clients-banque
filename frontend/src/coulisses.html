@@ -37,9 +37,9 @@
           <button type="button" (click)="$event.detail <= 1 && serie.lancer()">Lancer 100 lectures</button>
         }
       </div>
-      @for (trajet of [parcours()]; track trajet) {
-        @if (trajet) {
-          @let appel = trajet.appel;
+      @if (parcours(); as parcoursActuel) {
+        @let appel = parcoursActuel.appel;
+        @for (trajet of [parcoursActuel]; track trajet) {
           <div class="nodes" [style.--segment]="trajet.msParFil + 'ms'">
             <div class="stop atteinte">
               <svg aria-hidden="true"><use href="#desktop"/></svg>
@@ -65,23 +65,23 @@
               <small>@if (appel.acces && appel.acces > 1) { {{ appel.acces }} accès · }{{ appel.sansBase ? 'Non sollicitée' : duree(appel.db) }}</small>
             </div>
           </div>
-          <div class="bottom">
-            <div>Dernière action · <code>{{ appel.route }}</code></div>
-            @if (appel.ageRefuse) {
-              <span>Âge refusé · {{ duree(appel.age) }} · Vérifiez la date de naissance</span>
-            } @else if (appel.age !== undefined) { <span>Contrôle d’âge · {{ duree(appel.age) }}</span> }
-            @if (appel.doublon) {
-              <span>Adresse déjà utilisée · Choisissez une autre adresse</span>
-            } @else if (appel.annulationConfirmee) {
-              <span>Délai dépassé · Demande annulée par la base</span>
-            } @else if (appel.tentative !== undefined) {
-              <span>Accès à la base en échec · {{ duree(appel.tentative) }}</span>
-            }
-            @if (appel.total !== undefined) {
-              <button class="replay" title="Revoir au ralenti sans renvoyer la demande" (click)="rejouer()">Rejouer le trajet</button>
-            }
-          </div>
         }
+        <div class="bottom">
+          <div>Dernière action · <code>{{ appel.route }}</code></div>
+          @if (appel.ageRefuse) {
+            <span>Âge refusé · {{ duree(appel.age) }} · Vérifiez la date de naissance</span>
+          } @else if (appel.age !== undefined) { <span>Contrôle d’âge · {{ duree(appel.age) }}</span> }
+          @if (appel.doublon) {
+            <span>Adresse déjà utilisée · Choisissez une autre adresse</span>
+          } @else if (appel.annulationConfirmee) {
+            <span>Délai dépassé · Demande annulée par la base</span>
+          } @else if (appel.tentative !== undefined) {
+            <span>Accès à la base en échec · {{ duree(appel.tentative) }}</span>
+          }
+          @if (appel.total !== undefined) {
+            <button class="replay" title="Revoir au ralenti sans renvoyer la demande" (click)="rejouer()">Rejouer le trajet</button>
+          }
+        </div>
       }
     }
   </div>
