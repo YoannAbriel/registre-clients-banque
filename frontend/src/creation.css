@@ -245,35 +245,66 @@ input[aria-invalid='true'] {
   background: #355273;
   border-radius: 2px;
 }
-.wire.live {
-  background: #378781;
-}
-.wire.live:after {
+.wire.live::before {
   content: '';
   position: absolute;
-  top: -3px;
-  left: 0;
-  border-radius: 50%;
-  height: 9px;
-  width: 9px;
-  background: white;
-  box-shadow: 0 0 12px 4px #56fce5;
-  animation: travel 0.48s linear both;
+  inset: 0;
+  border-radius: inherit;
+  background: #378781;
 }
-.wire:nth-child(4):after {
-  animation-delay: 0.48s;
+@media (prefers-reduced-motion: no-preference) {
+  /* Le départ et l’arrivée avancent uniquement pour les fils parcourus. */
+  .nodes {
+    --depart: 0ms;
+  }
+  .wire.live ~ .wire.live,
+  .wire.live ~ .wire.live + .stop {
+    --depart: var(--segment);
+  }
+  .wire.live ~ .wire.live ~ .wire.live,
+  .wire.live ~ .wire.live ~ .wire.live + .stop {
+    --depart: calc(2 * var(--segment));
+  }
+  .wire.live + .stop {
+    animation: allumage var(--segment) step-end var(--depart) both;
+  }
+  .wire.live::before {
+    transform-origin: left;
+    animation:
+      passage var(--segment) linear var(--depart) both,
+      lueur 180ms ease-out calc(var(--depart) + var(--segment)) backwards;
+  }
+  .wire.live::after {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: 0;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    height: 9px;
+    width: 9px;
+    background: white;
+    box-shadow: 0 0 12px 4px #56fce5;
+    animation: travel var(--segment) linear var(--depart) both;
+  }
 }
-.wire:nth-child(6):after {
-  animation-delay: 0.96s;
+@keyframes allumage {
+  from { color: #b5c8df; }
+  to { color: #7ff1de; }
+}
+@keyframes passage {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes lueur {
+  from {
+    background: #7ff1de;
+    box-shadow: 0 0 8px #56fce5;
+  }
 }
 @keyframes travel {
-  from {
-    opacity: 0;
-  }
-  5%,
-  90% {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  5%, 90% { opacity: 1; }
   to {
     left: 100%;
     opacity: 0;
@@ -405,12 +436,6 @@ input[aria-invalid='true'] {
   }
   .topline {
     flex-wrap: wrap;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wire.live:after {
-    animation: none;
-    display: none;
   }
 }
 
@@ -664,7 +689,7 @@ dialog button:focus-visible,
   background: currentColor;
   margin-right: 5px;
 }
-.etat.ok {
+.etat.ok::before {
   color: #7ff1de;
 }
 .etat.alerte {

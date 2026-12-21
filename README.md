@@ -48,7 +48,7 @@ Les [tests complets](#vérifier) sont facultatifs pour la démo.
 
 Après l’essai de deux minutes, continuer avec la fiche de Camille en recette.
 
-1. Dans **Sous le capot**, **Rejouer le trajet** anime le dernier appel sans renvoyer la demande. **Vérifier maintenant** teste les services indépendamment de cette action.
+1. Dans **Sous le capot**, la boule parcourt les étapes confirmées à la réception de la réponse. L’animation dure le temps mesuré par le navigateur. **Rejouer le trajet** ralentit la lecture sans renvoyer la demande. **Vérifier maintenant** teste les services indépendamment de cette action.
 2. Ouvrir Camille dans deux onglets. Modifier son e-mail dans le premier puis son prénom dans le second. Au refus, **Comparer les versions**, choisir les valeurs, **Reprendre la correction** et enregistrer. **Voir la fiche** actualise aussi la liste.
 3. Cliquer sur **Supprimer** et vérifier le nom et l’e-mail. Annuler ou confirmer la suppression définitive. Une modification concurrente impose une relecture et une nouvelle confirmation.
 

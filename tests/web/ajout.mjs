@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { verifierErreurs } from './champs.mjs';
+import { verifierTrajet } from './trajet.mjs';
 
 const [web, api] = process.argv.slice(2);
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -63,12 +64,17 @@ try {
   // Les trois câbles s’allument successivement pour la lecture initiale.
   await volet.getByText('HTTP 200', { exact: true }).waitFor();
   await volet.locator('.nodes').waitFor();
-  const delais = await volet
-    .locator('.wire.live')
-    .evaluateAll((fils) =>
-      fils.map((fil) => parseFloat(getComputedStyle(fil, '::after').animationDelay)),
-    );
-  assert.ok(delais.length === 3 && delais[0] < delais[1] && delais[1] < delais[2]);
+  await verifierTrajet(volet, 3);
+  const avantRejeu = appels.length;
+  const initial = await volet.locator('.nodes').elementHandle();
+  await btn('Rejouer le trajet').click();
+  await page.waitForFunction((element) => !element.isConnected, initial);
+  await verifierTrajet(volet, 3, true);
+  await btn('Sous le capot').click();
+  await volet.locator('.nodes').waitFor({ state: 'hidden' });
+  await btn('Sous le capot').click();
+  await verifierTrajet(volet, 3);
+  assert.equal(appels.length, avantRejeu);
   const refus = page.waitForResponse(url);
   await btn('Enregistrer').click();
   const r = await refus;
@@ -83,7 +89,8 @@ try {
   assert.equal(await champ('Nom').inputValue(), 'Aubert');
   assert.match(await volet.innerText(), /400/);
   assert.match(await volet.innerText(), /Non sollicitée/);
-  assert.equal(await volet.locator('.wire.live').count(), 2);
+  await verifierTrajet(volet, 2);
+  assert.equal(await volet.locator('[data-etape=db].atteinte').count(), 0);
   assert.doesNotMatch(await volet.innerText(), /Aubert|example.org|2015|Camille/);
   await btn('Sous le capot').click();
   await champ('Date de naissance').fill('1994-06-17');
