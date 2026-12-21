@@ -226,7 +226,21 @@ try {
   await champ(b, 'Prénom').fill('Lise');
   await champ(b, 'Nom').fill('Morel ');
   await b.keyboard.press('Escape');
+  const confirmation = b.getByRole('dialog', { name: 'Abandonner la saisie ?', exact: true });
+  await confirmation.waitFor();
+  const { haut, bas, vide } = await confirmation.evaluate((dialogue) => {
+    const cadre = dialogue.getBoundingClientRect();
+    const actions = dialogue.querySelector('.buttons').getBoundingClientRect();
+    return {
+      haut: cadre.top,
+      bas: innerHeight - cadre.bottom,
+      vide: cadre.bottom - actions.bottom - parseFloat(getComputedStyle(dialogue).paddingBottom),
+    };
+  });
+  assert.ok(haut > 0 && Math.abs(haut - bas) <= 1, 'Confirmation centrée verticalement');
+  assert.ok(Math.abs(vide) <= 1, 'Aucun espace superflu sous les boutons');
   await bouton(b, 'Continuer la saisie').click();
+  assert.equal(await champ(b, 'Prénom').inputValue(), 'Lise');
   await bouton(a, 'Modifier').click();
   await bouton(a, 'Sous le capot').click();
   await champ(a, 'Adresse e-mail').fill(autre);
