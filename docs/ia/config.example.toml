@@ -1,0 +1,5 @@
+# Extrait facultatif de la configuration de Codex pendant le développement.
+# Pour le reproduire, ajouter cette section à la configuration personnelle
+# de Codex uniquement si elle n’y figure pas déjà. Ne pas y publier de clé.
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"

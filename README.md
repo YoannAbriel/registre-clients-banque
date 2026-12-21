@@ -4,6 +4,8 @@ Gérer les fiches d’une banque et suivre chaque requête d’Angular jusqu’�
 
 **État actuel** — Angular et Spring Boot gèrent les cinq opérations sur les fiches. « Sous le capot » montre le dernier appel réel.
 
+[Comment j’ai utilisé l’IA](docs/ia/README.md) · Configuration, outils et exemple de vérification.
+
 ## Démarrer
 
 Sur macOS ou Linux, prévoir Python 3.11+, Docker démarré avec Compose et BuildKit, et une connexion internet pour la première compilation. Testé avec Compose 2.40.3. Java et Angular sont compilés dans Docker.
