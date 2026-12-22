@@ -6,7 +6,7 @@ Les cinq étapes regroupent seize sous-tickets. Les tickets ont été recréés 
 
 [Environnements](https://github.com/YoannAbriel/registre-clients-banque/issues/1) · [Serveur](https://github.com/YoannAbriel/registre-clients-banque/issues/2) · [Interface](https://github.com/YoannAbriel/registre-clients-banque/issues/3) · [Sous le capot](https://github.com/YoannAbriel/registre-clients-banque/issues/4) · [Livraison](https://github.com/YoannAbriel/registre-clients-banque/issues/5)
 
-## Les 15 fusions du projet
+## Les 16 fusions du projet
 
 Le numéro renvoie au commit de fusion et le titre ouvre les modifications. Les branches pointent sur la version proposée à chaque étape. Les numéros des fusions viennent du dépôt de travail et ne désignent pas des demandes ouvertes sur cette copie.
 
@@ -27,6 +27,7 @@ Le numéro renvoie au commit de fusion et le titre ouvre les modifications. Les 
 | [34](https://github.com/YoannAbriel/registre-clients-banque/commit/67b1c8b151c4e1ba862db96abe62032ace4772b2) | 20 déc. | [#20](https://github.com/YoannAbriel/registre-clients-banque/issues/20) | [Vérifier les ports et guider le premier lancement](https://github.com/YoannAbriel/registre-clients-banque/compare/36f4d90f9ad3fc94e625d86748d0dba3622804a8...67b1c8b151c4e1ba862db96abe62032ace4772b2) | [`codex/20-demarrage-clone`](https://github.com/YoannAbriel/registre-clients-banque/tree/3885c5d1297e6313b4503f79d8d0ede75f9c56ca) |
 | [35](https://github.com/YoannAbriel/registre-clients-banque/commit/6d0449d7bf5e69d5c42536dd6cdf00823778e226) | 20 déc. | [#21](https://github.com/YoannAbriel/registre-clients-banque/issues/21) | [Traiter une réponse perdue et limiter les écritures bloquées](https://github.com/YoannAbriel/registre-clients-banque/compare/67b1c8b151c4e1ba862db96abe62032ace4772b2...6d0449d7bf5e69d5c42536dd6cdf00823778e226) | [`codex/21-corrections-demo`](https://github.com/YoannAbriel/registre-clients-banque/tree/0c1350f8048be7de10995261f628f9494bd3b89a) |
 | [36](https://github.com/YoannAbriel/registre-clients-banque/commit/01051d2850a65f74dc6a600ee89aeac81f587f6a) | 21 déc. | Finition | [Animer le trajet selon la durée mesurée](https://github.com/YoannAbriel/registre-clients-banque/compare/6d0449d7bf5e69d5c42536dd6cdf00823778e226...01051d2850a65f74dc6a600ee89aeac81f587f6a) | [`codex/capot-duree-reelle`](https://github.com/YoannAbriel/registre-clients-banque/tree/ec1ddcbb6e74299d745dbd2b4b6b6065818f9883) |
+| [38](https://github.com/YoannAbriel/registre-clients-banque/commit/30a9c14de20383aafd657970492ef9fad3769bb6) | 21 déc. | [#14](https://github.com/YoannAbriel/registre-clients-banque/issues/14) · [#15](https://github.com/YoannAbriel/registre-clients-banque/issues/15) | [Centrer la confirmation et protéger la saisie en cas de double clic](https://github.com/YoannAbriel/registre-clients-banque/compare/d9ef3b7d01d05dfb580798a1f96f3147fc60b717...30a9c14de20383aafd657970492ef9fad3769bb6) | [`codex/confirmation-saisie`](https://github.com/YoannAbriel/registre-clients-banque/tree/fe52a738f3d85b17d602f7b8f7b86b25fedc045e) |
 
 ## Documentation de l’IA
 
@@ -34,6 +35,6 @@ La [demande 37](https://github.com/YoannAbriel/registre-clients-banque/compare/0
 
 ## Comment lire l’historique
 
-Les dates d’auteur correspondent au travail initial. La copie conserve 55 commits de développement et de documentation ainsi que les 15 fusions. Le journal privé et ses synchronisations ont été écartés. Les identifiants ont donc changé. Les anciennes validations GitHub restent dans le dépôt de travail.
+Les dates d’auteur correspondent au travail initial. La copie conserve 57 commits de développement et de documentation ainsi que les 16 fusions. Le journal privé et ses synchronisations ont été écartés. Les identifiants ont donc changé. Les anciennes validations GitHub restent dans le dépôt de travail.
 
 [Retour au projet](../README.md) · [Décisions de conception](../decision.md)
