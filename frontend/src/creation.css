@@ -332,7 +332,9 @@ input[aria-invalid='true'] {
   text-underline-offset: 4px;
 }
 .discard {
-  height: auto;
+  height: fit-content;
+  max-height: 90dvh;
+  overflow: auto;
   width: min(420px, 92%);
   margin: auto;
   border-radius: 16px;
@@ -554,10 +556,6 @@ dialog button:focus-visible,
   }
 }
 @media (max-width: 700px) {
-  .discard {
-    max-height: 90dvh;
-    overflow: auto;
-  }
   .preview {
     overflow-wrap: anywhere;
     text-align: right;

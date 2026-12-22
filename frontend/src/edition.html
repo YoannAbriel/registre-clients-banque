@@ -99,8 +99,9 @@
     <h2 id="titre-abandon">Abandonner la saisie ?</h2>
     <p>Les modifications seront perdues.</p>
     <div class="buttons">
-      <button class="btn" (click)="confirmation.close()">Continuer la saisie</button>
-      <button class="btn primary" (click)="sortir()">Abandonner</button>
+      <!-- Le second clic sur Annuler peut tomber sur l'un de ces boutons. -->
+      <button class="btn" (click)="$event.detail <= 1 && confirmation.close()">Continuer la saisie</button>
+      <button class="btn primary" (click)="$event.detail <= 1 && sortir()">Abandonner</button>
     </div>
   </dialog>
 </dialog>
